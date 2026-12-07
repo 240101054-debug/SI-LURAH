@@ -218,7 +218,9 @@ async function handleDialog360Message(message, value) {
   const registrationMatch = input.toUpperCase().match(/SKL-[A-Z0-9]{4}-[A-Z0-9]{4}/);
   const choice = registrationMatch ? null : findMenuChoice(input);
   const aiAnswer = registrationMatch ? null : await answerQuestion(input || 'MENU');
-  const intent = registrationMatch ? 'cek_status_kode' : aiAnswer.intent;
+  const intent = registrationMatch
+    ? 'cek_status_kode'
+    : (/^menu_[1-6]$/i.test(input) && choice ? choice.id : aiAnswer.intent);
   const messageId = String(message.id || '').trim() || `d360-mock-${crypto.randomUUID()}`;
 
   const isNew = await store.recordChatbotMessage({
@@ -253,6 +255,15 @@ async function handleDialog360Message(message, value) {
       : 'Kode registrasi tidak ditemukan untuk nomor WhatsApp ini. Periksa kembali kode Anda atau ketik MENU.';
     const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, body));
     return { action: 'status', sent };
+  }
+
+  if (choice && /^menu_[1-6]$/i.test(input)) {
+    const fallbackText = `Silakan buka halaman ${choice.title} SIKELURAH Kalurahan Kanigoro:\n${config.appUrl}${choice.path}`;
+    const sent = await dialog360.sendWithTextFallback(
+      dialog360.buildCtaPayload(recipient, choice),
+      fallbackText,
+    );
+    return { action: choice.id, sent };
   }
 
   if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {

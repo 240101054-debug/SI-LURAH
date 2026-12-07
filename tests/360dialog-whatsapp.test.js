@@ -86,6 +86,31 @@ test('360Dialog mock membalas MENU dengan dua pesan tombol enam layanan', async 
   });
 });
 
+test('360Dialog mock menanggapi pencetan tombol menu dengan CTA layanan', async () => {
+  config.dialog360.mode = 'mock';
+  config.dialog360.webhookSecret = '';
+  await withServer(async (baseUrl) => {
+    const response = await postDialog360(baseUrl, payloadFor({
+      id: 'wamid.d360.button.1',
+      from: '6281234567890',
+      type: 'interactive',
+      interactive: {
+        type: 'button_reply',
+        button_reply: { id: 'menu_1', title: 'Administrasi' },
+      },
+    }));
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.actions[0].action, 'menu_1');
+    const payload = data.actions[0].sent.payload;
+    assert.equal(payload.interactive.type, 'cta_url');
+    assert.equal(
+      payload.interactive.action.parameters.url,
+      'https://sikelurah.example/layanan/administrasi',
+    );
+  });
+});
+
 test('360Dialog mock menjawab surat domisili dengan CTA dan tautan APP_URL', async () => {
   config.dialog360.mode = 'mock';
   config.dialog360.webhookSecret = '';
