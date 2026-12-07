@@ -21,16 +21,17 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/app.test.js tests/whatsapp.test.js tests/admin.test.js tests/complaint-verification.test.js tests/letter-templates.test.js tests/letter-numbering.test.js tests/psre-signing.test.js tests/integrated-system.test.js tests/signatures.test.js tests/whatsapp-simulator.test.js",
+    "test": "node --test tests/app.test.js tests/whatsapp.test.js tests/admin.test.js tests/complaint-verification.test.js tests/letter-templates.test.js tests/letter-numbering.test.js tests/psre-signing.test.js tests/integrated-system.test.js tests/signatures.test.js tests/whatsapp-simulator.test.js tests/twilio-whatsapp.test.js tests/360dialog-whatsapp.test.js",
     "db:migrate": "node scripts/db.js migrate",
     "db:seed": "node scripts/db.js seed",
     "db:setup": "node scripts/db.js setup",
     "test:integration": "node --test tests/mysql.integration.test.js",
     "import:kanigoro": "node scripts/import-kanigoro.js",
     "admin:create": "node scripts/create-admin.js",
+    "d360:webhook": "node scripts/set-360dialog-webhook.js",
     "deploy:check": "node scripts/deploy/check-production.js .env.production",
     "deploy:backup": "bash scripts/deploy/backup.sh",
     "deploy:update": "bash scripts/deploy/update.sh"
   },
-  "version": "1.4.0"
+  "version": "1.6.0"
 }

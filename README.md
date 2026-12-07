@@ -2,7 +2,7 @@
 
 Sistem Informasi dan Layanan Digital Kelurahan.
 
-Tahap saat ini: **profil/data Kanigoro + website publik + MySQL + upload dokumen + PDF draft + data penduduk privat + WhatsApp Cloud API + dashboard admin/Carik + pengaduan publik + QR verifikasi + template surat per layanan + penomoran surat final + persiapan TTE PSrE + deployment production + panduan serah terima + sistem terpadu AI/QR/Excel + CRUD tanda tangan QR + simulator bot WhatsApp**.
+Tahap saat ini: **profil/data Kanigoro + website publik + MySQL + upload dokumen + PDF draft + data penduduk privat + WhatsApp Cloud API + dashboard admin/Carik + pengaduan publik + QR verifikasi + template surat per layanan + penomoran surat final + persiapan TTE PSrE + deployment production + panduan serah terima + sistem terpadu AI/QR/Excel + CRUD tanda tangan QR + simulator bot WhatsApp + Twilio WhatsApp Sandbox + 360Dialog WhatsApp Sandbox untuk uji coba**.
 
 Yang sudah terhubung:
 
@@ -16,6 +16,8 @@ Yang sudah terhubung:
 - Workbook rumah tangga/anggota dapat diimpor ke tabel privat; nama, NIK, nomor KK, dan tanggal lahir terenkripsi dan tidak ditampilkan publik.
 - CRUD tanda tangan QR/gambar per pejabat, pilihan tanda tangan oleh admin, dan QR di blok penandatangan PDF.
 - Simulator bot WhatsApp di `/bot-whatsapp` untuk mencoba menu dan bahasa alami sebelum nomor Meta/WABA aktif.
+- Twilio WhatsApp Sandbox di `POST /webhooks/twilio/whatsapp` untuk uji coba dari WhatsApp asli sebelum verifikasi Meta selesai; hanya demo, bukan nomor resmi kalurahan.
+- 360Dialog WhatsApp Sandbox di `POST /webhooks/360dialog/whatsapp` untuk uji coba dari WhatsApp asli dengan API key sandbox, webhook yang diatur via script, menu interaktif/CTA, dukungan penerima BSUID, dan fallback teks bertautan; hanya demo dengan batas sandbox, bukan nomor resmi kalurahan.
 - Asisten AI WhatsApp bahasa alami, QR persetujuan pejabat, dashboard impor/cari/perbarui Excel anti-duplikasi, dan isi otomatis formulir dari data kalurahan.
 - Panduan serah terima kalurahan: SOP permohonan/pengaduan/penomoran/TTE, keamanan data, backup, insiden, pelatihan, inventaris aset, dan berita acara.
 - Deployment production: Docker aplikasi/MySQL/Caddy, HTTPS otomatis, subdomain resmi, pemeriksaan konfigurasi, backup/restore, dan update.
@@ -142,7 +144,7 @@ scripts/db.js            Migrasi dan seeder database
 src/config/              Konfigurasi environment
 src/data/                Profil agregat Kanigoro dan data layanan mode memory
 src/modules/public/      Rute website publik dan upload
-src/modules/whatsapp/    Webhook WhatsApp mode mock
+src/modules/whatsapp/    Webhook Meta, simulator, Twilio Sandbox, dan 360Dialog Sandbox
 src/repositories/        Koneksi dan repository MySQL/memory
 src/services/            PDF draft, enkripsi, validasi upload, kode registrasi
 src/views/               Template EJS
@@ -161,4 +163,4 @@ docker-compose.yml       MySQL 8 untuk pengembangan lokal
 5. Integrasikan PSrE mode sandbox, QR verifikasi, dan PDF final.
 6. Uji keamanan, backup/restore, deployment, pelatihan, dan serah terima.
 
-Lihat `docs/01-analisis-dan-rancangan.md` untuk rancangan lengkap, `docs/02-whatsapp-cloud-api.md` untuk aktivasi Meta/WABA, `docs/03-dashboard-admin-carik.md` untuk akun serta alur petugas, `docs/04-pengaduan-dan-qr-verifikasi.md` untuk pengaduan/verifikasi, `docs/05-template-surat.md` untuk template surat, `docs/06-penomoran-surat.md` untuk penomoran, `docs/07-tte-psre.md` untuk TTE, `docs/08-deployment-domain.md` untuk deployment, dan `docs/09-panduan-serah-terima-kalurahan.md` untuk SOP/serah terima, dan `docs/10-sistem-terpadu-ai-qr-excel.md` untuk alur terpadu.
+Lihat `docs/01-analisis-dan-rancangan.md` untuk rancangan lengkap, `docs/02-whatsapp-cloud-api.md` untuk aktivasi Meta/WABA, `docs/03-dashboard-admin-carik.md` untuk akun serta alur petugas, `docs/04-pengaduan-dan-qr-verifikasi.md` untuk pengaduan/verifikasi, `docs/05-template-surat.md` untuk template surat, `docs/06-penomoran-surat.md` untuk penomoran, `docs/07-tte-psre.md` untuk TTE, `docs/08-deployment-domain.md` untuk deployment, dan `docs/09-panduan-serah-terima-kalurahan.md` untuk SOP/serah terima, `docs/10-sistem-terpadu-ai-qr-excel.md` untuk alur terpadu, `docs/11-aktivasi-nomor-tes-meta.md` untuk nomor tes Meta, `docs/12-twilio-whatsapp-sandbox.md` untuk uji coba Twilio WhatsApp Sandbox, dan `docs/13-360dialog-whatsapp-sandbox.md` untuk uji coba 360Dialog WhatsApp Sandbox.

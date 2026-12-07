@@ -38,6 +38,17 @@ module.exports = {
     letterCompletedTemplate: process.env.WHATSAPP_LETTER_COMPLETED_TEMPLATE || '',
     officerPhone: process.env.WHATSAPP_OFFICER_PHONE || '',
   },
+  twilio: {
+    mode: process.env.TWILIO_MODE || 'mock', // mock | sandbox | off
+    authToken: process.env.TWILIO_AUTH_TOKEN || '',
+    publicWebhookUrl: process.env.TWILIO_PUBLIC_WEBHOOK_URL || '',
+  },
+  dialog360: {
+    mode: process.env.D360_MODE || 'mock', // mock | sandbox | off
+    apiKey: process.env.D360_API_KEY || '',
+    apiBaseUrl: (process.env.D360_API_BASE_URL || 'https://waba-sandbox.360dialog.io/v1').replace(/\/$/, ''),
+    webhookSecret: process.env.D360_WEBHOOK_SECRET || '',
+  },
   ai: {
     mode: process.env.AI_MODE || 'local', // local | api
     apiUrl: process.env.AI_API_URL || '',

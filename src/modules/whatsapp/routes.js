@@ -14,6 +14,12 @@ const {
   findMenuChoice,
 } = require('../../services/whatsappCloud');
 const { answerQuestion } = require('../../services/aiAssistant');
+const {
+  buildTwimlMessage,
+  verifyTwilioSignature,
+  normalizeWhatsAppPhone,
+} = require('../../services/twilioWhatsapp');
+const dialog360 = require('../../services/dialog360Whatsapp');
 
 const router = express.Router();
 
@@ -200,6 +206,188 @@ router.post('/webhooks/whatsapp', async (req, res, next) => {
       return res.json({ ok: true, mode: 'mock', actions });
     }
     return res.sendStatus(200);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+async function handleDialog360Message(message, value) {
+  const recipient = dialog360.recipientFromMessage(message, value);
+  const senderIdentity = recipient.to || recipient.recipient || '';
+  const input = extractChoice(message).trim().slice(0, 1000);
+  const registrationMatch = input.toUpperCase().match(/SKL-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  const choice = registrationMatch ? null : findMenuChoice(input);
+  const aiAnswer = registrationMatch ? null : await answerQuestion(input || 'MENU');
+  const intent = registrationMatch ? 'cek_status_kode' : aiAnswer.intent;
+  const messageId = String(message.id || '').trim() || `d360-mock-${crypto.randomUUID()}`;
+
+  const isNew = await store.recordChatbotMessage({
+    messageId,
+    phoneHash: phoneHash(senderIdentity),
+    eventType: `360dialog_${message.type || 'unknown'}`,
+    menuChoice: intent,
+  });
+  if (!isNew) return { action: 'duplicate', duplicate: true };
+
+  if (!senderIdentity) {
+    return { action: intent, skipped: true, reason: 'recipient_not_found' };
+  }
+
+  if (registrationMatch) {
+    // Cek status hanya aman bila pengirim berupa nomor telepon yang sama dengan
+    // nomor saat pengajuan. BSUID tidak dipakai untuk mencocokkan nomor WhatsApp.
+    const result = recipient.to
+      ? await store.findStatus(registrationMatch[0], recipient.to)
+      : null;
+    const body = result
+      ? [
+        'Status permohonan SIKELURAH',
+        '',
+        `Jenis layanan: ${result.serviceName}`,
+        `Kode registrasi: ${result.registrationCode}`,
+        `Status: ${result.statusLabel}`,
+        `Dokumen persyaratan: ${result.documentCount} file`,
+        '',
+        `Detail: ${config.appUrl}/cek-status`,
+      ].join('\n')
+      : 'Kode registrasi tidak ditemukan untuk nomor WhatsApp ini. Periksa kembali kode Anda atau ketik MENU.';
+    const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, body));
+    return { action: 'status', sent };
+  }
+
+  if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {
+    const sent = await dialog360.sendWithTextFallback(
+      dialog360.buildMenuPayload(recipient),
+      welcomeText,
+    );
+    return { action: 'menu', ai: aiAnswer, sent };
+  }
+
+  if (aiAnswer.path) {
+    const fallbackText = `${aiAnswer.text}\n\nBuka layanan: ${config.appUrl}${aiAnswer.path}`;
+    const sent = await dialog360.sendWithTextFallback(
+      dialog360.buildCtaPayload(recipient, {
+        title: aiAnswer.title,
+        path: aiAnswer.path,
+        body: aiAnswer.text,
+      }),
+      fallbackText,
+    );
+    return { action: aiAnswer.intent, ai: aiAnswer, sent };
+  }
+
+  if (choice && !/^(menu|halo|hai|mulai)$/i.test(input)) {
+    const fallbackText = `Silakan buka halaman ${choice.title} SIKELURAH Kalurahan Kanigoro:\n${config.appUrl}${choice.path}`;
+    const sent = await dialog360.sendWithTextFallback(
+      dialog360.buildCtaPayload(recipient, choice),
+      fallbackText,
+    );
+    return { action: choice.id, sent };
+  }
+
+  const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, aiAnswer.text));
+  return { action: aiAnswer.intent, ai: aiAnswer, sent };
+}
+
+router.post('/webhooks/360dialog/whatsapp', async (req, res, next) => {
+  try {
+    if (config.dialog360.mode === 'off') {
+      return res.status(404).json({ ok: false, message: '360Dialog WhatsApp Sandbox nonaktif.' });
+    }
+    if (!['mock', 'sandbox'].includes(config.dialog360.mode)) {
+      return res.status(503).json({ ok: false, message: 'D360_MODE harus mock, sandbox, atau off.' });
+    }
+    if (config.dialog360.mode === 'sandbox' && !config.dialog360.apiKey) {
+      return res.status(503).json({
+        ok: false,
+        message: 'Konfigurasi 360Dialog belum lengkap: D360_API_KEY wajib diatur pada mode sandbox.',
+      });
+    }
+    if (!dialog360.verifyWebhookRequest(req)) {
+      return res.status(403).json({ ok: false, message: 'Webhook 360Dialog tidak terverifikasi.' });
+    }
+
+    const actions = [];
+    for (const entry of req.body?.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        for (const status of value.statuses || []) {
+          await store.updateDeliveryStatus(status.id, status.status);
+          actions.push({ action: 'delivery_status', status: status.status });
+        }
+        for (const message of value.messages || []) {
+          actions.push(await handleDialog360Message(message, value));
+        }
+      }
+    }
+
+    if (config.dialog360.mode === 'mock') {
+      return res.json({ ok: true, mode: 'mock', actions });
+    }
+    return res.sendStatus(200);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/webhooks/twilio/whatsapp', async (req, res, next) => {
+  try {
+    if (config.twilio.mode === 'off') {
+      return res.status(404).type('text/plain').send('Twilio WhatsApp Sandbox nonaktif.');
+    }
+    if (config.twilio.mode === 'sandbox') {
+      if (!config.twilio.authToken || !config.twilio.publicWebhookUrl) {
+        return res.status(503).type('text/plain').send(
+          'Konfigurasi Twilio belum lengkap: TWILIO_AUTH_TOKEN dan TWILIO_PUBLIC_WEBHOOK_URL wajib diatur pada mode sandbox.',
+        );
+      }
+      if (!verifyTwilioSignature(req.get('x-twilio-signature'), req.body || {})) {
+        return res.status(403).type('text/plain').send('Signature Twilio tidak valid.');
+      }
+    } else if (config.twilio.mode !== 'mock') {
+      return res.status(503).type('text/plain').send('TWILIO_MODE harus mock, sandbox, atau off.');
+    }
+
+    const input = String(req.body?.Body || '').trim().slice(0, 1000);
+    const from = normalizeWhatsAppPhone(req.body?.From);
+    const messageId = String(req.body?.MessageSid || req.body?.SmsMessageSid || '').trim()
+      || `twilio-mock-${crypto.randomUUID()}`;
+    const registrationMatch = input.toUpperCase().match(/SKL-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+    const aiAnswer = registrationMatch ? null : await answerQuestion(input || 'MENU');
+    const intent = registrationMatch ? 'cek_status_kode' : aiAnswer.intent;
+
+    const isNew = await store.recordChatbotMessage({
+      messageId,
+      phoneHash: phoneHash(from),
+      eventType: 'twilio_whatsapp',
+      menuChoice: intent,
+    });
+    res.type('text/xml');
+    if (!isNew) return res.status(200).send(buildTwimlMessage(''));
+
+    let reply;
+    if (registrationMatch) {
+      const result = from ? await store.findStatus(registrationMatch[0], from) : null;
+      reply = result
+        ? [
+          'Status permohonan SIKELURAH',
+          '',
+          `Jenis layanan: ${result.serviceName}`,
+          `Kode registrasi: ${result.registrationCode}`,
+          `Status: ${result.statusLabel}`,
+          `Dokumen persyaratan: ${result.documentCount} file`,
+          '',
+          `Detail: ${config.appUrl}/cek-status`,
+        ].join('\n')
+        : 'Kode registrasi tidak ditemukan untuk nomor WhatsApp ini. Periksa kembali kode Anda atau ketik MENU.';
+    } else if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {
+      reply = welcomeText;
+    } else {
+      reply = aiAnswer.text;
+      if (aiAnswer.path) reply += `\n\nBuka layanan: ${config.appUrl}${aiAnswer.path}`;
+    }
+
+    return res.status(200).send(buildTwimlMessage(reply));
   } catch (error) {
     return next(error);
   }
