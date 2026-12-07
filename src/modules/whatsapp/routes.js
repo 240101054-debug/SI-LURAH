@@ -20,6 +20,7 @@ const {
   normalizeWhatsAppPhone,
 } = require('../../services/twilioWhatsapp');
 const dialog360 = require('../../services/dialog360Whatsapp');
+const kapso = require('../../services/kapsoWhatsapp');
 
 const router = express.Router();
 
@@ -256,8 +257,9 @@ router.post('/webhooks/whatsapp', async (req, res, next) => {
   }
 });
 
-async function handleDialog360Message(message, value) {
-  const recipient = dialog360.recipientFromMessage(message, value);
+async function handleSandboxMessage(message, value, provider = '360dialog') {
+  const providerService = provider === 'kapso' ? kapso : dialog360;
+  const recipient = providerService.recipientFromMessage(message, value);
   const senderIdentity = recipient.to || recipient.recipient || '';
   const input = extractChoice(message).trim().slice(0, 1000);
   const registrationMatch = input.toUpperCase().match(/SKL-[A-Z0-9]{4}-[A-Z0-9]{4}/);
@@ -266,12 +268,12 @@ async function handleDialog360Message(message, value) {
   const intent = registrationMatch
     ? 'cek_status_kode'
     : (/^menu_[1-6]$/i.test(input) && choice ? choice.id : aiAnswer.intent);
-  const messageId = String(message.id || '').trim() || `d360-mock-${crypto.randomUUID()}`;
+  const messageId = String(message.id || '').trim() || `${provider}-mock-${crypto.randomUUID()}`;
 
   const isNew = await store.recordChatbotMessage({
     messageId,
     phoneHash: phoneHash(senderIdentity),
-    eventType: `360dialog_${message.type || 'unknown'}`,
+    eventType: `${provider}_${message.type || 'unknown'}`,
     menuChoice: intent,
   });
   if (!isNew) return { action: 'duplicate', duplicate: true };
@@ -280,7 +282,7 @@ async function handleDialog360Message(message, value) {
     return { action: intent, skipped: true, reason: 'recipient_not_found' };
   }
 
-  const testerApiKey = recipient.to
+  const testerApiKey = provider === '360dialog' && recipient.to
     ? await store.findSandboxTesterApiKey(phoneHash(normalizePhone(recipient.to)))
     : null;
   const sendOptions = testerApiKey ? { apiKey: testerApiKey } : {};
@@ -303,14 +305,14 @@ async function handleDialog360Message(message, value) {
         `Detail: ${config.appUrl}/cek-status`,
       ].join('\n')
       : 'Kode registrasi tidak ditemukan untuk nomor WhatsApp ini. Periksa kembali kode Anda atau ketik MENU.';
-    const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, body), fetch, sendOptions);
+    const sent = await providerService.sendPayload(providerService.buildTextPayload(recipient, body), fetch, sendOptions);
     return { action: 'status', sent };
   }
 
   if (choice && /^menu_[1-6]$/i.test(input)) {
     const fallbackText = `Silakan buka halaman ${choice.title} SIKELURAH Kalurahan Kanigoro:\n${config.appUrl}${choice.path}`;
-    const sent = await dialog360.sendWithTextFallback(
-      dialog360.buildCtaPayload(recipient, choice),
+    const sent = await providerService.sendWithTextFallback(
+      providerService.buildCtaPayload(recipient, choice),
       fallbackText,
       fetch,
       sendOptions,
@@ -319,14 +321,14 @@ async function handleDialog360Message(message, value) {
   }
 
   if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {
-    const sent = await dialog360.sendMenuWithFallback(recipient, welcomeText, fetch, sendOptions);
+    const sent = await providerService.sendMenuWithFallback(recipient, welcomeText, fetch, sendOptions);
     return { action: 'menu', ai: aiAnswer, sent };
   }
 
   if (aiAnswer.path) {
     const fallbackText = `${aiAnswer.text}\n\nBuka layanan: ${config.appUrl}${aiAnswer.path}`;
-    const sent = await dialog360.sendWithTextFallback(
-      dialog360.buildCtaPayload(recipient, {
+    const sent = await providerService.sendWithTextFallback(
+      providerService.buildCtaPayload(recipient, {
         title: aiAnswer.title,
         path: aiAnswer.path,
         body: aiAnswer.text,
@@ -340,8 +342,8 @@ async function handleDialog360Message(message, value) {
 
   if (choice && !/^(menu|halo|hai|mulai)$/i.test(input)) {
     const fallbackText = `Silakan buka halaman ${choice.title} SIKELURAH Kalurahan Kanigoro:\n${config.appUrl}${choice.path}`;
-    const sent = await dialog360.sendWithTextFallback(
-      dialog360.buildCtaPayload(recipient, choice),
+    const sent = await providerService.sendWithTextFallback(
+      providerService.buildCtaPayload(recipient, choice),
       fallbackText,
       fetch,
       sendOptions,
@@ -349,7 +351,7 @@ async function handleDialog360Message(message, value) {
     return { action: choice.id, sent };
   }
 
-  const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, aiAnswer.text), fetch, sendOptions);
+  const sent = await providerService.sendPayload(providerService.buildTextPayload(recipient, aiAnswer.text), fetch, sendOptions);
   return { action: aiAnswer.intent, ai: aiAnswer, sent };
 }
 
@@ -380,12 +382,67 @@ router.post('/webhooks/360dialog/whatsapp', async (req, res, next) => {
           actions.push({ action: 'delivery_status', status: status.status });
         }
         for (const message of value.messages || []) {
-          actions.push(await handleDialog360Message(message, value));
+          actions.push(await handleSandboxMessage(message, value, '360dialog'));
         }
       }
     }
 
     if (config.dialog360.mode === 'mock') {
+      return res.json({ ok: true, mode: 'mock', actions });
+    }
+    return res.sendStatus(200);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+
+router.post('/webhooks/kapso/whatsapp', async (req, res, next) => {
+  try {
+    if (config.kapso.mode === 'off') {
+      return res.status(404).json({ ok: false, message: 'Kapso WhatsApp Sandbox nonaktif.' });
+    }
+    if (!['mock', 'sandbox'].includes(config.kapso.mode)) {
+      return res.status(503).json({ ok: false, message: 'KAPSO_MODE harus mock, sandbox, atau off.' });
+    }
+    if (config.kapso.mode === 'sandbox'
+      && (!config.kapso.apiKey || !config.kapso.phoneNumberId || !config.kapso.webhookSecret)) {
+      return res.status(503).json({
+        ok: false,
+        message: 'Konfigurasi Kapso belum lengkap: KAPSO_API_KEY, KAPSO_PHONE_NUMBER_ID, dan KAPSO_WEBHOOK_SECRET wajib diatur pada mode sandbox.',
+      });
+    }
+    if (!kapso.verifyWebhookRequest(req)) {
+      return res.status(403).json({ ok: false, message: 'Webhook Kapso tidak terverifikasi.' });
+    }
+
+    const actions = [];
+    // Format utama yang dipilih di dashboard Kapso: Raw Meta webhook.
+    for (const entry of req.body?.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        for (const status of value.statuses || []) {
+          await store.updateDeliveryStatus(status.id, status.status);
+          actions.push({ action: 'delivery_status', status: status.status });
+        }
+        for (const message of value.messages || []) {
+          actions.push(await handleSandboxMessage(message, value, 'kapso'));
+        }
+      }
+    }
+    // Cadangan format event Kapso: { message, conversation, phone_number_id }.
+    if (!actions.length && req.body?.message) {
+      const message = req.body.message;
+      const value = {
+        contacts: [{
+          wa_id: message.from,
+          user_id: message.from_user_id || message.user_id,
+        }],
+      };
+      actions.push(await handleSandboxMessage(message, value, 'kapso'));
+    }
+
+    if (config.kapso.mode === 'mock') {
       return res.json({ ok: true, mode: 'mock', actions });
     }
     return res.sendStatus(200);

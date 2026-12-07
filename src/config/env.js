@@ -49,6 +49,13 @@ module.exports = {
     apiBaseUrl: (process.env.D360_API_BASE_URL || 'https://waba-sandbox.360dialog.io/v1').replace(/\/$/, ''),
     webhookSecret: process.env.D360_WEBHOOK_SECRET || '',
   },
+  kapso: {
+    mode: process.env.KAPSO_MODE || 'mock', // mock | sandbox | off
+    apiKey: process.env.KAPSO_API_KEY || '',
+    phoneNumberId: process.env.KAPSO_PHONE_NUMBER_ID || '',
+    webhookSecret: process.env.KAPSO_WEBHOOK_SECRET || '',
+    apiBaseUrl: (process.env.KAPSO_API_BASE_URL || 'https://api.kapso.ai/meta/whatsapp/v24.0').replace(/\/$/, ''),
+  },
   ai: {
     mode: process.env.AI_MODE || 'local', // local | api
     apiUrl: process.env.AI_API_URL || '',

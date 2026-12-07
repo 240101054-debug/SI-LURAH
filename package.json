@@ -21,7 +21,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/app.test.js tests/whatsapp.test.js tests/admin.test.js tests/complaint-verification.test.js tests/letter-templates.test.js tests/letter-numbering.test.js tests/psre-signing.test.js tests/integrated-system.test.js tests/signatures.test.js tests/whatsapp-simulator.test.js tests/twilio-whatsapp.test.js tests/360dialog-whatsapp.test.js",
+    "test": "node --test tests/app.test.js tests/whatsapp.test.js tests/admin.test.js tests/complaint-verification.test.js tests/letter-templates.test.js tests/letter-numbering.test.js tests/psre-signing.test.js tests/integrated-system.test.js tests/signatures.test.js tests/whatsapp-simulator.test.js tests/twilio-whatsapp.test.js tests/360dialog-whatsapp.test.js tests/kapso-whatsapp.test.js",
     "db:migrate": "node scripts/db.js migrate",
     "db:seed": "node scripts/db.js seed",
     "db:setup": "node scripts/db.js setup",
@@ -33,5 +33,5 @@
     "deploy:backup": "bash scripts/deploy/backup.sh",
     "deploy:update": "bash scripts/deploy/update.sh"
   },
-  "version": "1.8.0"
+  "version": "1.9.0"
 }
