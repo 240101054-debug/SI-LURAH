@@ -430,19 +430,28 @@ router.post('/webhooks/kapso/whatsapp', async (req, res, next) => {
         }
       }
     }
-    // Cadangan format event Kapso: { message, conversation, phone_number_id }.
-    if (!actions.length && req.body?.message) {
-      const message = req.body.message;
-      const value = {
-        contacts: [{
-          wa_id: message.from || req.body.conversation?.phone_number,
-          user_id: message.from_user_id || message.user_id
-            || req.body.conversation?.business_scoped_user_id
-            || req.body.conversation?.parent_business_scoped_user_id,
-        }],
-      };
-      actions.push(await handleSandboxMessage(message, value, 'kapso'));
+    // Format event Kapso sandbox: { message, conversation, phone_number_id }.
+    // Dukung juga envelope data/batch bila dashboard mengaktifkan buffering.
+    if (!actions.length) {
+      const envelopes = [];
+      if (req.body?.message) envelopes.push(req.body);
+      if (req.body?.data?.message) envelopes.push(req.body.data);
+      if (Array.isArray(req.body?.data)) envelopes.push(...req.body.data.filter((item) => item?.message));
+      for (const envelope of envelopes) {
+        const message = envelope.message;
+        const value = {
+          conversation: envelope.conversation,
+          contacts: [{
+            wa_id: message.from || envelope.conversation?.phone_number,
+            user_id: message.from_user_id || message.user_id
+              || envelope.conversation?.business_scoped_user_id
+              || envelope.conversation?.parent_business_scoped_user_id,
+          }],
+        };
+        actions.push(await handleSandboxMessage(message, value, 'kapso'));
+      }
     }
+    console.info('Webhook Kapso diproses:', actions.map((item) => item.action || 'unknown').join(', ') || 'tanpa aksi');
 
     if (config.kapso.mode === 'mock') {
       return res.json({ ok: true, mode: 'mock', actions });
