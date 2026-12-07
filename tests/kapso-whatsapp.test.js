@@ -67,3 +67,21 @@ test('pencetan tombol Kapso membuka CTA layanan', async () => {
 test('verifikasi webhook Kapso mode mock tanpa secret diterima untuk uji lokal', () => {
   assert.equal(verifyWebhookRequest({ rawBody: Buffer.from('{}'), get: () => '' }), true);
 });
+
+
+test('webhook format event Kapso sandbox membalas MENU', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/webhooks/kapso/whatsapp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Webhook-Event': 'whatsapp.message.received' },
+      body: JSON.stringify({
+        message: { id: 'kapso-event-menu', type: 'text', text: { body: 'MENU' } },
+        conversation: { phone_number: '6281234567890', contact_name: 'Penguji' },
+        phone_number_id: '597907523413541',
+      }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.actions[0].action, 'menu');
+    assert.equal(data.actions[0].sent.payloads[0].to, '6281234567890');
+  });
+});

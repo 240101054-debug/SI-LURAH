@@ -435,8 +435,10 @@ router.post('/webhooks/kapso/whatsapp', async (req, res, next) => {
       const message = req.body.message;
       const value = {
         contacts: [{
-          wa_id: message.from,
-          user_id: message.from_user_id || message.user_id,
+          wa_id: message.from || req.body.conversation?.phone_number,
+          user_id: message.from_user_id || message.user_id
+            || req.body.conversation?.business_scoped_user_id
+            || req.body.conversation?.parent_business_scoped_user_id,
         }],
       };
       actions.push(await handleSandboxMessage(message, value, 'kapso'));

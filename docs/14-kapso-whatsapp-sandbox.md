@@ -30,7 +30,7 @@ Restart SIKELURAH setelah mengubah `.env`.
 
 Di dashboard Kapso: Integrate → Webhooks → WhatsApp → Sandbox WhatsApp → Add webhook.
 
-- Jenis: Raw Meta webhook
+- Jenis: Kapso event webhook (sandbox hanya mendukung format event Kapso)
 - Endpoint URL: `https://alamat-https-server/webhooks/kapso/whatsapp`
 - Secret key: sama persis dengan `KAPSO_WEBHOOK_SECRET`
 - Buffering/debounce: matikan bila tersedia
