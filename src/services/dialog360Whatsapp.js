@@ -77,6 +77,84 @@ function buildMenuPayload(recipient) {
   }, recipient);
 }
 
+const menuButtonTitles = {
+  menu_1: 'Administrasi',
+  menu_2: 'Kependudukan',
+  menu_3: 'Info Kalurahan',
+  menu_4: 'Pengaduan',
+  menu_5: 'Cek Status',
+  menu_6: 'Hubungi Petugas',
+};
+
+function buildMenuButtonPayloads(recipient) {
+  const groups = [menuItems.slice(0, 3), menuItems.slice(3, 6)];
+  const bodies = [
+    [
+      "Assalamu'alaikum, Selamat Datang di SIKELURAH 👋",
+      '',
+      'Asisten Digital Pelayanan Kalurahan Kanigoro.',
+      '',
+      'Silakan pencet layanan yang Anda butuhkan:',
+    ].join('\n'),
+    'Pilihan layanan lainnya, silakan pencet salah satu:',
+  ];
+
+  return groups.map((group, index) => withRecipient({
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    type: 'interactive',
+    interactive: {
+      type: 'button',
+      body: { text: bodies[index] },
+      footer: { text: 'SIKELURAH Kanigoro' },
+      action: {
+        buttons: group.map((item) => ({
+          type: 'reply',
+          reply: {
+            id: item.id,
+            title: (menuButtonTitles[item.id] || item.title).slice(0, 20),
+          },
+        })),
+      },
+    },
+  }, recipient));
+}
+
+async function sendMenuButtons(recipient, fetchImpl = fetch) {
+  const payloads = buildMenuButtonPayloads(recipient);
+  const sent = [];
+  for (const payload of payloads) {
+    sent.push(await sendPayload(payload, fetchImpl));
+  }
+  return {
+    ok: true,
+    mock: sent.every((item) => item.mock),
+    payloads,
+    sent,
+  };
+}
+
+async function sendMenuWithFallback(recipient, fallbackText, fetchImpl = fetch) {
+  try {
+    return await sendMenuButtons(recipient, fetchImpl);
+  } catch (buttonError) {
+    if (config.dialog360.mode !== 'sandbox') throw buttonError;
+    console.warn(`Tombol menu 360Dialog gagal, mencoba list: ${buttonError.message}`);
+    try {
+      const sent = await sendPayload(buildMenuPayload(recipient), fetchImpl);
+      return { ...sent, fallback: 'list', interactiveError: buttonError.message };
+    } catch (listError) {
+      console.warn(`List menu 360Dialog gagal, memakai teks: ${listError.message}`);
+      const sent = await sendPayload(buildTextPayload(recipient, fallbackText), fetchImpl);
+      return {
+        ...sent,
+        fallback: 'text',
+        interactiveError: `${buttonError.message}; ${listError.message}`,
+      };
+    }
+  }
+}
+
 function buildCtaPayload(recipient, item) {
   const url = `${config.appUrl}${item.path}`;
   const body = `${item.body || `Silakan buka halaman ${item.title} SIKELURAH Kalurahan Kanigoro melalui tombol berikut.`}\n\n${url}`;
@@ -228,6 +306,9 @@ module.exports = {
   recipientFromMessage,
   buildTextPayload,
   buildMenuPayload,
+  buildMenuButtonPayloads,
+  sendMenuButtons,
+  sendMenuWithFallback,
   buildCtaPayload,
   sendPayload,
   sendWithTextFallback,

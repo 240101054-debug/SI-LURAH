@@ -33,5 +33,5 @@
     "deploy:backup": "bash scripts/deploy/backup.sh",
     "deploy:update": "bash scripts/deploy/update.sh"
   },
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

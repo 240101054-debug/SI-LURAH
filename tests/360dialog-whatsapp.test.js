@@ -54,7 +54,7 @@ async function postDialog360(baseUrl, payload, headers = {}) {
   });
 }
 
-test('360Dialog mock membalas MENU dengan interactive list enam layanan', async () => {
+test('360Dialog mock membalas MENU dengan dua pesan tombol enam layanan', async () => {
   config.dialog360.mode = 'mock';
   config.dialog360.webhookSecret = '';
   await withServer(async (baseUrl) => {
@@ -69,13 +69,20 @@ test('360Dialog mock membalas MENU dengan interactive list enam layanan', async 
     assert.equal(data.mode, 'mock');
     const sent = data.actions[0].sent;
     assert.equal(sent.mock, true);
-    assert.equal(sent.payload.to, '6281234567890');
-    assert.equal(sent.payload.type, 'interactive');
-    assert.equal(sent.payload.interactive.type, 'list');
-    const rows = sent.payload.interactive.action.sections[0].rows;
-    assert.equal(rows.length, 6);
-    assert.match(rows[0].title, /Layanan Administrasi/);
-    assert.match(rows[5].title, /Hubungi Petugas/);
+    assert.equal(sent.payloads.length, 2);
+    assert.equal(sent.payloads[0].to, '6281234567890');
+    assert.equal(sent.payloads[0].type, 'interactive');
+    assert.equal(sent.payloads[0].interactive.type, 'button');
+    const buttons = sent.payloads.flatMap(
+      (payload) => payload.interactive.action.buttons,
+    );
+    assert.equal(buttons.length, 6);
+    assert.deepEqual(
+      buttons.map((button) => button.reply.id),
+      ['menu_1', 'menu_2', 'menu_3', 'menu_4', 'menu_5', 'menu_6'],
+    );
+    assert.equal(buttons[0].reply.title, 'Administrasi');
+    assert.equal(buttons[5].reply.title, 'Hubungi Petugas');
   });
 });
 
@@ -128,9 +135,10 @@ test('360Dialog memakai recipient BSUID dan bukan to', async () => {
     }));
     assert.equal(response.status, 200);
     const data = await response.json();
-    const payload = data.actions[0].sent.payload;
-    assert.equal(payload.recipient, 'bsuid-user-123');
-    assert.equal(payload.to, undefined);
+    const payloads = data.actions[0].sent.payloads;
+    assert.equal(payloads.length, 2);
+    assert.equal(payloads[0].recipient, 'bsuid-user-123');
+    assert.equal(payloads[0].to, undefined);
   });
 });
 

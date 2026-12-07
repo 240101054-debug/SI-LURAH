@@ -256,10 +256,7 @@ async function handleDialog360Message(message, value) {
   }
 
   if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {
-    const sent = await dialog360.sendWithTextFallback(
-      dialog360.buildMenuPayload(recipient),
-      welcomeText,
-    );
+    const sent = await dialog360.sendMenuWithFallback(recipient, welcomeText);
     return { action: 'menu', ai: aiAnswer, sent };
   }
 
