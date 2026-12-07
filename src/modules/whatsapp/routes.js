@@ -23,6 +23,12 @@ const dialog360 = require('../../services/dialog360Whatsapp');
 
 const router = express.Router();
 
+function normalizePhone(value) {
+  let phone = String(value || '').replace(/\D/g, '');
+  if (phone.startsWith('0')) phone = `62${phone.slice(1)}`;
+  return phone;
+}
+
 function phoneHash(phone) {
   return crypto.createHash('sha256').update(String(phone || '')).digest('hex');
 }
@@ -104,6 +110,45 @@ router.get('/bot-whatsapp', (req, res) => {
     title: 'Bot WhatsApp',
     menuItems: menuItems.map((item) => ({ id: item.id, title: item.title, path: item.path })),
   });
+});
+
+router.get('/coba-bot-wa', (req, res) => {
+  res.render('pages/whatsapp-sandbox-register', {
+    title: 'Coba Bot WhatsApp',
+  });
+});
+
+router.post('/api/bot-whatsapp/sandbox-register', async (req, res, next) => {
+  try {
+    if (config.dialog360.mode === 'off') {
+      return res.status(404).json({ ok: false, message: '360Dialog WhatsApp Sandbox nonaktif.' });
+    }
+    const phone = normalizePhone(req.body?.phone);
+    const apiKey = String(req.body?.apiKey || '').trim();
+    if (!/^62\d{8,13}$/.test(phone)) {
+      return res.status(400).json({ ok: false, message: 'Nomor WhatsApp tidak valid. Gunakan nomor Indonesia yang aktif.' });
+    }
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(apiKey)) {
+      return res.status(400).json({ ok: false, message: 'API key sandbox tidak valid. Salin API key dari balasan 360Dialog setelah mengirim START.' });
+    }
+    const webhookUrl = `${config.appUrl}/webhooks/360dialog/whatsapp`;
+    if (config.dialog360.mode === 'sandbox') {
+      await dialog360.setWebhook(webhookUrl, { apiKey });
+    }
+    await store.saveSandboxTester({ phoneHash: phoneHash(phone), apiKey });
+    return res.json({
+      ok: true,
+      message: 'Berhasil terhubung. Sekarang kirim MENU ke nomor sandbox 360Dialog +55 11 4673-3492 dari WhatsApp kamu.',
+    });
+  } catch (error) {
+    if (error.code === 'ENCRYPTION_KEY_MISSING') {
+      return res.status(503).json({ ok: false, message: 'Server belum siap menyimpan API key sandbox secara terenkripsi.' });
+    }
+    if (error.status) {
+      return res.status(400).json({ ok: false, message: 'API key ditolak 360Dialog. Pastikan kamu mengirim START dari nomor yang sama dan menyalin API key terbaru.' });
+    }
+    return next(error);
+  }
 });
 
 router.post('/api/bot-whatsapp/simulator', async (req, res, next) => {
@@ -235,6 +280,11 @@ async function handleDialog360Message(message, value) {
     return { action: intent, skipped: true, reason: 'recipient_not_found' };
   }
 
+  const testerApiKey = recipient.to
+    ? await store.findSandboxTesterApiKey(phoneHash(normalizePhone(recipient.to)))
+    : null;
+  const sendOptions = testerApiKey ? { apiKey: testerApiKey } : {};
+
   if (registrationMatch) {
     // Cek status hanya aman bila pengirim berupa nomor telepon yang sama dengan
     // nomor saat pengajuan. BSUID tidak dipakai untuk mencocokkan nomor WhatsApp.
@@ -253,7 +303,7 @@ async function handleDialog360Message(message, value) {
         `Detail: ${config.appUrl}/cek-status`,
       ].join('\n')
       : 'Kode registrasi tidak ditemukan untuk nomor WhatsApp ini. Periksa kembali kode Anda atau ketik MENU.';
-    const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, body));
+    const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, body), fetch, sendOptions);
     return { action: 'status', sent };
   }
 
@@ -262,12 +312,14 @@ async function handleDialog360Message(message, value) {
     const sent = await dialog360.sendWithTextFallback(
       dialog360.buildCtaPayload(recipient, choice),
       fallbackText,
+      fetch,
+      sendOptions,
     );
     return { action: choice.id, sent };
   }
 
   if (aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown') {
-    const sent = await dialog360.sendMenuWithFallback(recipient, welcomeText);
+    const sent = await dialog360.sendMenuWithFallback(recipient, welcomeText, fetch, sendOptions);
     return { action: 'menu', ai: aiAnswer, sent };
   }
 
@@ -280,6 +332,8 @@ async function handleDialog360Message(message, value) {
         body: aiAnswer.text,
       }),
       fallbackText,
+      fetch,
+      sendOptions,
     );
     return { action: aiAnswer.intent, ai: aiAnswer, sent };
   }
@@ -289,11 +343,13 @@ async function handleDialog360Message(message, value) {
     const sent = await dialog360.sendWithTextFallback(
       dialog360.buildCtaPayload(recipient, choice),
       fallbackText,
+      fetch,
+      sendOptions,
     );
     return { action: choice.id, sent };
   }
 
-  const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, aiAnswer.text));
+  const sent = await dialog360.sendPayload(dialog360.buildTextPayload(recipient, aiAnswer.text), fetch, sendOptions);
   return { action: aiAnswer.intent, ai: aiAnswer, sent };
 }
 

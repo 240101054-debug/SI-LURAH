@@ -3,7 +3,7 @@ const { services: dummyServices, findService: findDummyService } = require('../d
 const kanigoroProfile = require('../data/kanigoroProfile');
 const { getTemplate } = require('../data/letterTemplates');
 const { getPool, checkDatabase } = require('./db');
-const { encryptNik, hashNik, decryptText, hashText } = require('../services/dataCrypto');
+const { encryptNik, hashNik, decryptText, encryptText, hashText } = require('../services/dataCrypto');
 
 const statusLabels = {
   menunggu_pemeriksaan: 'Menunggu pemeriksaan',
@@ -296,6 +296,29 @@ async function mysqlCreateNotification({ applicationId, templateName, status, ex
   return result.insertId;
 }
 
+async function mysqlSaveSandboxTester({ phoneHash, apiKey }) {
+  await getPool().query(
+    `INSERT INTO sandbox_testers (phone_hash, api_key_encrypted)
+     VALUES (?, ?)
+     ON DUPLICATE KEY UPDATE api_key_encrypted = VALUES(api_key_encrypted)`,
+    [phoneHash, encryptText(apiKey)],
+  );
+  return true;
+}
+
+async function mysqlFindSandboxTesterApiKey(phoneHash) {
+  try {
+    const [rows] = await getPool().query(
+      'SELECT api_key_encrypted FROM sandbox_testers WHERE phone_hash = ? LIMIT 1',
+      [phoneHash],
+    );
+    return rows.length ? decryptText(rows[0].api_key_encrypted) : null;
+  } catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return null;
+    throw error;
+  }
+}
+
 const complaintStatusLabels = {
   baru: 'Baru diterima',
   ditangani: 'Sedang ditangani',
@@ -386,6 +409,7 @@ const memoryTokens = new Map();
 const memoryChatbotMessages = new Set();
 const memoryNotifications = [];
 const memoryComplaints = [];
+const memorySandboxTesters = new Map();
 let memoryApplicationSequence = 0;
 
 const memoryStore = {
@@ -515,6 +539,14 @@ const memoryStore = {
     return true;
   },
   async updateDeliveryStatus() {},
+  async saveSandboxTester({ phoneHash, apiKey }) {
+    memorySandboxTesters.set(phoneHash, encryptText(apiKey));
+    return true;
+  },
+  async findSandboxTesterApiKey(phoneHash) {
+    const encrypted = memorySandboxTesters.get(phoneHash);
+    return encrypted ? decryptText(encrypted) : null;
+  },
   async createNotification(input) {
     memoryNotifications.push(input);
     return memoryNotifications.length;
@@ -546,6 +578,8 @@ const mysqlStore = {
   recordChatbotMessage: mysqlRecordChatbotMessage,
   updateDeliveryStatus: mysqlUpdateDeliveryStatus,
   createNotification: mysqlCreateNotification,
+  saveSandboxTester: mysqlSaveSandboxTester,
+  findSandboxTesterApiKey: mysqlFindSandboxTesterApiKey,
   createComplaint: mysqlCreateComplaint,
   findComplaintStatus: mysqlFindComplaintStatus,
   findVerification: mysqlFindVerification,

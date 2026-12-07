@@ -3,6 +3,7 @@ process.env.WHATSAPP_MODE = 'mock';
 process.env.TWILIO_MODE = 'mock';
 process.env.D360_MODE = 'mock';
 process.env.APP_URL = 'https://sikelurah.example';
+process.env.ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -131,6 +132,36 @@ test('360Dialog mock menjawab surat domisili dengan CTA dan tautan APP_URL', asy
     );
     assert.match(payload.interactive.body.text, /Surat Keterangan Domisili/);
     assert.match(payload.interactive.body.text, /https:\/\/sikelurah\.example\/pengajuan\/surat-domisili/);
+  });
+});
+
+test('teman tim dapat mendaftarkan sandbox sendiri untuk mencoba bot', async () => {
+  config.dialog360.mode = 'mock';
+  config.dialog360.webhookSecret = '';
+  await withServer(async (baseUrl) => {
+    const page = await fetch(`${baseUrl}/coba-bot-wa`);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /Coba Bot WA SIKELURAH/);
+
+    const response = await fetch(`${baseUrl}/api/bot-whatsapp/sandbox-register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        phone: '081234567890',
+        apiKey: 'sandbox-key-teman-123456',
+      }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.ok, true);
+    assert.match(data.message, /kirim MENU/);
+
+    const crypto = require('node:crypto');
+    const phoneHash = crypto.createHash('sha256').update('6281234567890').digest('hex');
+    assert.equal(
+      await store.findSandboxTesterApiKey(phoneHash),
+      'sandbox-key-teman-123456',
+    );
   });
 });
 

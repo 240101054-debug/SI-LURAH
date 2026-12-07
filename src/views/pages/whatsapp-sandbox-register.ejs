@@ -1,0 +1,87 @@
+<%- include('../partials/header') %>
+
+<section class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="text-center mb-4">
+        <span class="badge text-bg-success mb-2">Uji Coba Bot WhatsApp</span>
+        <h1 class="fw-bold">Coba Bot WA SIKELURAH</h1>
+        <p class="lead text-secondary">Teman satu tim bisa mencoba bot WhatsApp asli dari nomornya sendiri lewat 360Dialog Sandbox.</p>
+      </div>
+
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <ol class="mb-4">
+            <li class="mb-2">Dari WhatsApp kamu, kirim <strong>START</strong> ke nomor sandbox 360Dialog <strong>+55 11 4673-3492</strong>.</li>
+            <li class="mb-2">360Dialog akan membalas API key sandbox untuk nomor kamu.</li>
+            <li class="mb-2">Isi nomor WhatsApp kamu dan tempel API key tersebut di formulir ini.</li>
+            <li>Setelah berhasil, kirim <strong>MENU</strong> ke nomor sandbox yang sama, lalu pencet tombol layanan.</li>
+          </ol>
+
+          <form id="sandboxForm">
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="phone">Nomor WhatsApp kamu</label>
+              <input class="form-control form-control-lg" id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required>
+              <div class="form-text">Harus nomor yang sama dengan yang mengirim START.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="apiKey">API key sandbox 360Dialog</label>
+              <input class="form-control form-control-lg" id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="Tempel API key dari balasan 360Dialog" required>
+              <div class="form-text">API key disimpan terenkripsi di server uji coba dan hanya dipakai agar bot bisa membalas ke nomor kamu. Jangan gunakan API key produksi di halaman ini.</div>
+            </div>
+            <button class="btn btn-success btn-lg w-100 rounded-pill" type="submit" id="submitButton">Hubungkan WhatsApp Saya</button>
+          </form>
+
+          <div id="sandboxResult" class="alert mt-4 d-none" role="alert"></div>
+        </div>
+      </div>
+
+      <div class="alert alert-warning mt-4">
+        Ini jalur uji coba tim dengan kuota sandbox terbatas. Layanan resmi warga nanti memakai nomor WhatsApp resmi Kalurahan Kanigoro, bukan sandbox dan bukan nomor pribadi penguji.
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var form = document.getElementById('sandboxForm');
+  var result = document.getElementById('sandboxResult');
+  var button = document.getElementById('submitButton');
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    button.disabled = true;
+    button.textContent = 'Menghubungkan...';
+    result.className = 'alert mt-4 d-none';
+    result.textContent = '';
+
+    fetch('/api/bot-whatsapp/sandbox-register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        phone: document.getElementById('phone').value,
+        apiKey: document.getElementById('apiKey').value
+      })
+    }).then(function (response) {
+      return response.json().then(function (data) {
+        return { ok: response.ok, data: data };
+      });
+    }).then(function (outcome) {
+      result.className = 'alert mt-4 ' + (outcome.ok && outcome.data.ok ? 'alert-success' : 'alert-danger');
+      result.textContent = outcome.data.message || 'Gagal menghubungkan sandbox.';
+      if (outcome.ok && outcome.data.ok) {
+        document.getElementById('apiKey').value = '';
+      }
+    }).catch(function () {
+      result.className = 'alert mt-4 alert-danger';
+      result.textContent = 'Gagal menghubungi server SIKELURAH. Coba lagi sebentar.';
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = 'Hubungkan WhatsApp Saya';
+    });
+  });
+})();
+</script>
+
+<%- include('../partials/footer') %>

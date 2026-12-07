@@ -120,11 +120,11 @@ function buildMenuButtonPayloads(recipient) {
   }, recipient));
 }
 
-async function sendMenuButtons(recipient, fetchImpl = fetch) {
+async function sendMenuButtons(recipient, fetchImpl = fetch, options = {}) {
   const payloads = buildMenuButtonPayloads(recipient);
   const sent = [];
   for (const payload of payloads) {
-    sent.push(await sendPayload(payload, fetchImpl));
+    sent.push(await sendPayload(payload, fetchImpl, options));
   }
   return {
     ok: true,
@@ -134,18 +134,18 @@ async function sendMenuButtons(recipient, fetchImpl = fetch) {
   };
 }
 
-async function sendMenuWithFallback(recipient, fallbackText, fetchImpl = fetch) {
+async function sendMenuWithFallback(recipient, fallbackText, fetchImpl = fetch, options = {}) {
   try {
-    return await sendMenuButtons(recipient, fetchImpl);
+    return await sendMenuButtons(recipient, fetchImpl, options);
   } catch (buttonError) {
     if (config.dialog360.mode !== 'sandbox') throw buttonError;
     console.warn(`Tombol menu 360Dialog gagal, mencoba list: ${buttonError.message}`);
     try {
-      const sent = await sendPayload(buildMenuPayload(recipient), fetchImpl);
+      const sent = await sendPayload(buildMenuPayload(recipient), fetchImpl, options);
       return { ...sent, fallback: 'list', interactiveError: buttonError.message };
     } catch (listError) {
       console.warn(`List menu 360Dialog gagal, memakai teks: ${listError.message}`);
-      const sent = await sendPayload(buildTextPayload(recipient, fallbackText), fetchImpl);
+      const sent = await sendPayload(buildTextPayload(recipient, fallbackText), fetchImpl, options);
       return {
         ...sent,
         fallback: 'text',
@@ -189,7 +189,7 @@ function apiError(data, status, fallback) {
   return error;
 }
 
-async function sendPayload(payload, fetchImpl = fetch) {
+async function sendPayload(payload, fetchImpl = fetch, options = {}) {
   if (config.dialog360.mode === 'off') {
     return { ok: false, skipped: true, reason: 'd360_off', payload };
   }
@@ -206,7 +206,8 @@ async function sendPayload(payload, fetchImpl = fetch) {
     error.code = 'D360_MODE_INVALID';
     throw error;
   }
-  if (!config.dialog360.apiKey) {
+  const apiKey = options.apiKey || config.dialog360.apiKey;
+  if (!apiKey) {
     const error = new Error('D360_API_KEY belum diatur untuk mode sandbox 360Dialog.');
     error.code = 'D360_NOT_CONFIGURED';
     throw error;
@@ -215,7 +216,7 @@ async function sendPayload(payload, fetchImpl = fetch) {
   const response = await fetchImpl(`${config.dialog360.apiBaseUrl}/messages`, {
     method: 'POST',
     headers: {
-      'D360-API-KEY': config.dialog360.apiKey,
+      'D360-API-KEY': apiKey,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
@@ -225,14 +226,14 @@ async function sendPayload(payload, fetchImpl = fetch) {
   return { ok: true, id: data?.messages?.[0]?.id || null, data, payload };
 }
 
-async function sendWithTextFallback(payload, fallbackText, fetchImpl = fetch) {
+async function sendWithTextFallback(payload, fallbackText, fetchImpl = fetch, options = {}) {
   try {
-    return await sendPayload(payload, fetchImpl);
+    return await sendPayload(payload, fetchImpl, options);
   } catch (error) {
     if (config.dialog360.mode !== 'sandbox' || payload.type === 'text') throw error;
     const recipient = payload.recipient ? { recipient: payload.recipient } : { to: payload.to };
     const fallbackPayload = buildTextPayload(recipient, fallbackText);
-    const sent = await sendPayload(fallbackPayload, fetchImpl);
+    const sent = await sendPayload(fallbackPayload, fetchImpl, options);
     return { ...sent, fallback: true, interactiveError: error.message };
   }
 }
