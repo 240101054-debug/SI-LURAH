@@ -27,7 +27,9 @@ function verifyWebhookRequest(req) {
 }
 
 function apiError(data, status, fallback) {
-  const message = data?.error?.message || data?.message || fallback;
+  const detail = data?.error?.error_data?.details || data?.error?.details || '';
+  const baseMessage = data?.error?.message || data?.message || fallback;
+  const message = detail ? `${baseMessage} (${detail})` : baseMessage;
   const error = new Error(message);
   error.code = data?.error?.code ? `KAPSO_${data.error.code}` : 'KAPSO_API_ERROR';
   error.status = status;
