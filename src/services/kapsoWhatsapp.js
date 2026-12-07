@@ -100,17 +100,22 @@ async function sendMenuButtons(recipient, fetchImpl = fetch, options = {}) {
 
 async function sendMenuWithFallback(recipient, fallbackText, fetchImpl = fetch, options = {}) {
   try {
-    return await sendMenuButtons(recipient, fetchImpl, options);
-  } catch (buttonError) {
-    if (config.kapso.mode !== 'sandbox') throw buttonError;
-    console.warn(`Tombol menu Kapso gagal, mencoba list: ${buttonError.message}`);
+    const sent = await sendPayload(buildMenuPayload(recipient), fetchImpl, options);
+    return { ...sent, payloads: [sent.payload] };
+  } catch (listError) {
+    if (config.kapso.mode !== 'sandbox') throw listError;
+    console.warn(`List menu Kapso gagal, mencoba tombol: ${listError.message}`);
     try {
-      const sent = await sendPayload(buildMenuPayload(recipient), fetchImpl, options);
-      return { ...sent, fallback: 'list', interactiveError: buttonError.message };
-    } catch (listError) {
-      console.warn(`List menu Kapso gagal, memakai teks: ${listError.message}`);
+      const sent = await sendMenuButtons(recipient, fetchImpl, options);
+      return { ...sent, fallback: 'buttons', interactiveError: listError.message };
+    } catch (buttonError) {
+      console.warn(`Tombol menu Kapso gagal, memakai teks: ${buttonError.message}`);
       const sent = await sendPayload(buildTextPayload(recipient, fallbackText), fetchImpl, options);
-      return { ...sent, fallback: 'text', interactiveError: `${buttonError.message}; ${listError.message}` };
+      return {
+        ...sent,
+        fallback: 'text',
+        interactiveError: `${listError.message}; ${buttonError.message}`,
+      };
     }
   }
 }

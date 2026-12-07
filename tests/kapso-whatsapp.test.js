@@ -35,7 +35,7 @@ test('payload tombol Kapso berisi enam menu dalam dua pesan', () => {
   assert.deepEqual(ids, ['menu_1', 'menu_2', 'menu_3', 'menu_4', 'menu_5', 'menu_6']);
 });
 
-test('webhook Kapso mode mock membalas MENU dengan tombol', async () => {
+test('webhook Kapso mode mock membalas MENU dengan satu list menu', async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/webhooks/kapso/whatsapp`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -44,7 +44,9 @@ test('webhook Kapso mode mock membalas MENU dengan tombol', async () => {
     assert.equal(response.status, 200);
     const data = await response.json();
     assert.equal(data.actions[0].action, 'menu');
-    assert.equal(data.actions[0].sent.payloads.length, 2);
+    assert.equal(data.actions[0].sent.payloads.length, 1);
+    assert.equal(data.actions[0].sent.payload.interactive.type, 'list');
+    assert.equal(data.actions[0].sent.payload.interactive.action.sections[0].rows.length, 6);
   });
 });
 
@@ -82,7 +84,7 @@ test('webhook format event Kapso sandbox membalas MENU', async () => {
     assert.equal(response.status, 200);
     const data = await response.json();
     assert.equal(data.actions[0].action, 'menu');
-    assert.equal(data.actions[0].sent.payloads[0].to, '6281234567890');
+    assert.equal(data.actions[0].sent.payload.to, '6281234567890');
   });
 });
 
