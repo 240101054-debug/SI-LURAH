@@ -8,7 +8,7 @@ process.env.APP_URL = 'https://sikelurah.example';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../src/app');
-const { buildMenuButtonPayloads, verifyWebhookRequest } = require('../src/services/kapsoWhatsapp');
+const { buildMenuButtonPayloads, recipientFromMessage, verifyWebhookRequest } = require('../src/services/kapsoWhatsapp');
 
 async function withServer(run) {
   const server = app.listen(0);
@@ -84,4 +84,13 @@ test('webhook format event Kapso sandbox membalas MENU', async () => {
     assert.equal(data.actions[0].action, 'menu');
     assert.equal(data.actions[0].sent.payloads[0].to, '6281234567890');
   });
+});
+
+
+test('penerima Kapso sandbox memakai nomor telepon, bukan BSUID', () => {
+  const recipient = recipientFromMessage(
+    { from_user_id: 'bsuid-123' },
+    { contacts: [{ wa_id: '6281234567890', user_id: 'bsuid-123' }] },
+  );
+  assert.deepEqual(recipient, { to: '6281234567890' });
 });

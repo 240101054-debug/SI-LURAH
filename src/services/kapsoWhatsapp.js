@@ -3,12 +3,24 @@ const config = require('../config/env');
 const dialog360 = require('./dialog360Whatsapp');
 
 const {
-  recipientFromMessage,
   buildTextPayload,
   buildMenuPayload,
   buildMenuButtonPayloads,
   buildCtaPayload,
 } = dialog360;
+
+function recipientFromMessage(message = {}, value = {}) {
+  const contact = Array.isArray(value.contacts) ? value.contacts[0] : null;
+  const phoneCandidates = [message.from, contact?.wa_id, value.conversation?.phone_number];
+  for (const candidate of phoneCandidates) {
+    const digits = String(candidate || '').replace(/\D/g, '');
+    if (/^\d{7,15}$/.test(digits)) return { to: digits };
+  }
+  const bsuid = message.from_user_id || message.user_id || message.recipient
+    || contact?.user_id || value.conversation?.business_scoped_user_id
+    || value.conversation?.parent_business_scoped_user_id;
+  return bsuid ? { recipient: String(bsuid) } : {};
+}
 
 function timingSafeEqualText(actual, expected) {
   const actualBuffer = Buffer.from(String(actual || ''));
