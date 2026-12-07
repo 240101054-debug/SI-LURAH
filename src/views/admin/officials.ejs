@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Pejabat Penandatangan</h1>
+<p class="text-muted">Isi nama resmi Lurah, Carik, Kasi, atau pejabat berwenang lainnya. Jangan gunakan gambar tanda tangan sebagai pengganti TTE.</p>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Tambah pejabat</h2>
+<form class="row g-3" method="post" action="/admin/pejabat"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="col-md-4"><label class="form-label">Nama</label><input class="form-control" name="name" required></div>
+<div class="col-md-3"><label class="form-label">Jabatan</label><input class="form-control" name="position" placeholder="Lurah / Carik / Kasi Pemerintahan" required></div>
+<div class="col-md-2"><label class="form-label">NIP</label><input class="form-control" name="nip"></div>
+<div class="col-md-2"><label class="form-label">Jenis</label><select class="form-select" name="delegationType"><option value="definitif">Definitif</option><option value="plt">Plt</option><option value="plh">Plh</option><option value="delegasi">Delegasi</option></select></div>
+<div class="col-md-4"><label class="form-label">Akun dashboard pejabat</label><select class="form-select" name="userId"><option value="">Belum terhubung</option><% users.forEach((user)=>{ %><option value="<%= user.id %>"><%= user.name %> — <%= user.email %> (<%= user.role %>)</option><% }) %></select></div>
+<div class="col-md-4"><label class="form-label">Email sertifikat PSrE</label><input class="form-control" type="email" name="certificateEmail"></div>
+<div class="col-md-3"><label class="form-label">Status sertifikat</label><select class="form-select" name="certificateStatus"><option value="belum">Belum</option><option value="proses">Proses</option><option value="aktif">Aktif</option><option value="kedaluwarsa">Kedaluwarsa</option><option value="dicabut">Dicabut</option></select></div>
+<div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">Tambah</button></div></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Nama</th><th>Jabatan</th><th>NIP</th><th>Jenis</th><th>Sertifikat</th><th>Status</th><th></th></tr></thead><tbody>
+<% officials.forEach((item)=>{ %><tr><td><%= item.name %></td><td><%= item.position %></td><td><%= item.nip || '-' %></td><td><%= item.delegationType %></td><td><%= item.certificateStatus %><br><span class="small text-muted"><%= item.certificateEmail || '-' %> · akun <%= item.userId ? 'terhubung' : 'belum' %></span></td><td><%= item.isActive?'Aktif':'Nonaktif' %></td><td><form method="post" action="/admin/pejabat/<%= item.id %>/aktif"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-secondary"><%= item.isActive?'Nonaktifkan':'Aktifkan' %></button></form></td></tr><% }) %>
+<% if (!officials.length) { %><tr><td colspan="7" class="text-muted">Belum ada pejabat.</td></tr><% } %>
+</tbody></table></div></div>
+<%- include('partials/footer') %>

@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<section class="container py-5">
+  <span class="badge dummy-badge mb-3">Data dummy belum terverifikasi</span>
+  <h1 class="fw-bold"><%= heading %></h1>
+  <p class="lead text-secondary"><%= description %></p>
+  <div class="row g-3 mt-3">
+    <% services.forEach((service) => { %>
+      <div class="col-md-6">
+        <article class="card service-card"><div class="card-body">
+          <h2 class="h5 card-title"><%= service.name %></h2>
+          <p><%= service.description %></p>
+          <a class="btn btn-outline-primary" href="/layanan/<%= service.slug %>">Detail dan persyaratan</a>
+        </div></article>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

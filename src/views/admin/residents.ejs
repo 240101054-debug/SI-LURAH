@@ -1,0 +1,177 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Data Excel Kanigoro</h1>
+<div class="alert alert-warning">
+  Data rumah tangga dan penduduk bersifat privat. Hanya petugas berwenang yang dapat mengimpor,
+  melihat, mencari, dan memperbarui data. Setiap impor, pencarian, dan perubahan dicatat di audit log.
+  NIK ditampilkan tersamar.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Rumah tangga</div>
+    <div class="h3 fw-bold mb-0"><%= stats.households.toLocaleString('id-ID') %></div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Anggota rumah tangga</div>
+    <div class="h3 fw-bold mb-0"><%= stats.residents.toLocaleString('id-ID') %></div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Kelompok NIK duplikat lama</div>
+    <div class="h3 fw-bold mb-0"><%= stats.duplicateNikGroups.toLocaleString('id-ID') %></div>
+  </div></div></div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Impor file Excel</h2>
+  <p class="text-muted">
+    Gunakan workbook Kanigoro dengan sheet <strong>RT</strong> dan <strong>ART</strong>.
+    Mode perbarui mencegah duplikasi berdasarkan NIK untuk penduduk dan nomor KK untuk rumah tangga.
+    Duplikat di dalam file dilewati dan dilaporkan.
+  </p>
+  <form class="row g-3" method="post" action="/admin/penduduk/impor" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-5">
+      <label class="form-label">File Excel .xlsx</label>
+      <input class="form-control" type="file" name="workbook" accept=".xlsx" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Mode impor</label>
+      <select class="form-select" name="mode">
+        <option value="upsert">Perbarui dan tambah data baru (anti-duplikasi)</option>
+        <option value="replace">Ganti semua data lama</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <button class="btn btn-primary w-100">Impor Excel</button>
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="confirmReplace" value="yes" id="confirmReplace">
+        <label class="form-check-label" for="confirmReplace">
+          Saya memahami mode ganti semua akan menghapus data rumah tangga dan penduduk lama.
+        </label>
+      </div>
+    </div>
+  </form>
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Cari data</h2>
+  <form class="row g-2" method="get">
+    <div class="col-md-3"><input class="form-control" name="name" value="<%= filters.name %>" placeholder="Nama penduduk"></div>
+    <div class="col-md-3"><input class="form-control" name="nik" value="<%= filters.nik %>" placeholder="NIK 16 digit" maxlength="16"></div>
+    <div class="col-md-3"><input class="form-control" name="kk" value="<%= filters.kk %>" placeholder="Nomor KK 16 digit" maxlength="16"></div>
+    <div class="col-md-2">
+      <select class="form-select" name="hamlet">
+        <option value="">Semua dusun</option>
+        <% hamlets.forEach((hamlet) => { %>
+          <option value="<%= hamlet %>" <%= filters.hamlet === hamlet ? 'selected' : '' %>><%= hamlet %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-1"><button class="btn btn-primary w-100">Cari</button></div>
+  </form>
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Penduduk</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Nama</th><th>NIK tersamar</th><th>Dusun</th><th>RT/RW</th><th>Umur</th><th>Kode RT</th><th></th></tr></thead>
+    <tbody>
+      <% residents.forEach((item) => { %>
+        <tr>
+          <td><%= item.name %></td>
+          <td><%= item.maskedNik %></td>
+          <td><%= item.hamlet || '-' %></td>
+          <td><%= item.rt || '-' %>/<%= item.rw || '-' %></td>
+          <td><%= item.age ?? '-' %></td>
+          <td><%= item.householdCode || '-' %></td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#resident-<%= item.id %>">
+              Perbarui
+            </button>
+          </td>
+        </tr>
+        <tr class="collapse" id="resident-<%= item.id %>"><td colspan="7">
+          <form class="row g-2" method="post" action="/admin/penduduk/<%= item.id %>/perbarui">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="col-md-3"><label class="form-label">Nama</label><input class="form-control" name="name" value="<%= item.name %>"></div>
+            <div class="col-md-2"><label class="form-label">Dusun</label>
+              <select class="form-select" name="hamlet">
+                <% hamlets.forEach((hamlet) => { %><option value="<%= hamlet %>" <%= item.hamlet === hamlet ? 'selected' : '' %>><%= hamlet %></option><% }) %>
+              </select>
+            </div>
+            <div class="col-md-1"><label class="form-label">RT</label><input class="form-control" name="rt" value="<%= item.rt || '' %>"></div>
+            <div class="col-md-1"><label class="form-label">RW</label><input class="form-control" name="rw" value="<%= item.rw || '' %>"></div>
+            <div class="col-md-1"><label class="form-label">Kode JK</label><input class="form-control" name="genderCode" value="<%= item.genderCode || '' %>"></div>
+            <div class="col-md-2"><label class="form-label">Tanggal lahir</label><input class="form-control" type="date" name="birthDate" value="<%= item.birthDate || '' %>"></div>
+            <div class="col-md-1"><label class="form-label">Umur</label><input class="form-control" type="number" name="age" value="<%= item.age ?? '' %>"></div>
+            <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">Simpan</button></div>
+          </form>
+        </td></tr>
+      <% }) %>
+      <% if (!residents.length) { %>
+        <tr><td colspan="7" class="text-muted">Cari berdasarkan nama, NIK, nomor KK, atau dusun. Maksimal 50 hasil ditampilkan.</td></tr>
+      <% } %>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Rumah tangga</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Kepala rumah tangga</th><th>Dusun</th><th>RT/RW</th><th>Jumlah anggota</th><th>Kode RT</th><th></th></tr></thead>
+    <tbody>
+      <% households.forEach((item) => { %>
+        <tr>
+          <td><%= item.headName %></td>
+          <td><%= item.hamlet || '-' %></td>
+          <td><%= item.rt || '-' %>/<%= item.rw || '-' %></td>
+          <td><%= item.reportedMemberCount ?? '-' %></td>
+          <td><%= item.householdCode || '-' %></td>
+          <td><button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#household-<%= item.id %>">Perbarui</button></td>
+        </tr>
+        <tr class="collapse" id="household-<%= item.id %>"><td colspan="6">
+          <form class="row g-2" method="post" action="/admin/rumah-tangga/<%= item.id %>/perbarui">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="col-md-4"><label class="form-label">Kepala rumah tangga</label><input class="form-control" name="headName" value="<%= item.headName %>"></div>
+            <div class="col-md-3"><label class="form-label">Dusun</label>
+              <select class="form-select" name="hamlet">
+                <% hamlets.forEach((hamlet) => { %><option value="<%= hamlet %>" <%= item.hamlet === hamlet ? 'selected' : '' %>><%= hamlet %></option><% }) %>
+              </select>
+            </div>
+            <div class="col-md-1"><label class="form-label">RT</label><input class="form-control" name="rt" value="<%= item.rt || '' %>"></div>
+            <div class="col-md-1"><label class="form-label">RW</label><input class="form-control" name="rw" value="<%= item.rw || '' %>"></div>
+            <div class="col-md-2"><label class="form-label">Jumlah anggota</label><input class="form-control" type="number" name="reportedMemberCount" value="<%= item.reportedMemberCount ?? '' %>"></div>
+            <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">Simpan</button></div>
+          </form>
+        </td></tr>
+      <% }) %>
+      <% if (!households.length) { %>
+        <tr><td colspan="6" class="text-muted">Cari berdasarkan nomor KK atau dusun untuk melihat rumah tangga.</td></tr>
+      <% } %>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h2 class="h5 fw-bold">Riwayat impor</h2>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Waktu</th><th>File</th><th>Mode</th><th>Baris RT/ART</th><th>Ditambah</th><th>Diperbarui</th><th>Duplikat dilewati</th></tr></thead>
+    <tbody>
+      <% imports.forEach((item) => { %>
+        <tr>
+          <td><%= new Date(item.importedAt).toLocaleString('id-ID') %></td>
+          <td><%= item.filename %></td>
+          <td><%= item.mode %></td>
+          <td><%= item.householdRows %>/<%= item.residentRows %></td>
+          <td><%= item.inserted %></td>
+          <td><%= item.updated %></td>
+          <td><%= item.duplicates %></td>
+        </tr>
+      <% }) %>
+      <% if (!imports.length) { %><tr><td colspan="7" class="text-muted">Belum ada riwayat impor.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div></div>
+<%- include('partials/footer') %>

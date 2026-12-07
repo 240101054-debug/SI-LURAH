@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+<section class="container py-5">
+  <div class="row justify-content-center"><div class="col-lg-7">
+    <h1 class="fw-bold">Cek Status Permohonan</h1>
+    <p class="text-secondary">Masukkan kode permohonan SKL atau kode pengaduan PGD beserta nomor WhatsApp yang dipakai.</p>
+    <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+    <% if (result) { %>
+      <div class="alert alert-success">
+        <strong><%= result.serviceName %></strong><br>
+        Kode: <%= result.registrationCode %><br>
+        Status: <%= result.statusLabel %><br>
+        Dokumen persyaratan: <%= result.documentCount %> file
+      </div>
+    <% } %>
+    <form method="post" action="/cek-status" class="card service-card"><div class="card-body p-4">
+      <div class="mb-3">
+        <label class="form-label" for="registrationCode">Kode registrasi</label>
+        <input class="form-control" id="registrationCode" name="registrationCode" required placeholder="SKL-XXXX-XXXX atau PGD-XXXX-XXXX">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="whatsapp">Nomor WhatsApp</label>
+        <input class="form-control" id="whatsapp" name="whatsapp" required inputmode="tel" placeholder="08xxxxxxxxxx">
+      </div>
+      <button class="btn btn-service btn-lg w-100" type="submit">Cek Status</button>
+    </div></form>
+  </div></div>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,143 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Tanda Tangan QR Pejabat</h1>
+<div class="alert alert-info">
+  QR tanda tangan tampil di blok penandatangan PDF seperti contoh tanda tangan QR pada surat.
+  Admin dapat menambah, mengedit, menghapus, mengaktifkan, dan memilih tanda tangan untuk setiap permohonan.
+  QR adalah penanda visual dan verifikasi; dokumen final tetap memerlukan TTE tersertifikasi pejabat melalui PSrE.
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Tambah tanda tangan</h2>
+  <form class="row g-3" method="post" action="/admin/tanda-tangan" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-3">
+      <label class="form-label">Pejabat</label>
+      <select class="form-select" name="officialId" required>
+        <option value="">Pilih pejabat</option>
+        <% officials.forEach((official) => { %>
+          <option value="<%= official.id %>"><%= official.name %> — <%= official.position %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Nama tanda tangan</label>
+      <input class="form-control" name="label" required placeholder="Contoh: QR Lurah Kanigoro">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Jenis</label>
+      <select class="form-select" name="signatureType">
+        <option value="qr">QR saja</option>
+        <option value="qr_dengan_gambar">QR + gambar tanda tangan</option>
+        <option value="gambar">Gambar saja</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Gambar JPG/PNG</label>
+      <input class="form-control" type="file" name="image" accept=".jpg,.jpeg,.png">
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-primary w-100">Tambah</button>
+    </div>
+    <div class="col-md-8">
+      <label class="form-label">Isi QR khusus (opsional)</label>
+      <input class="form-control" name="qrText" placeholder="Kosongkan agar QR PDF menuju halaman verifikasi dokumen">
+      <div class="form-text">Untuk surat resmi, kosongkan agar setiap PDF memiliki QR verifikasi unik.</div>
+    </div>
+    <div class="col-md-2">
+      <div class="form-check mt-4">
+        <input class="form-check-input" type="checkbox" name="isDefault" value="yes" id="newDefault">
+        <label class="form-check-label" for="newDefault">Tanda tangan utama</label>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="form-check mt-4">
+        <input class="form-check-input" type="checkbox" name="isActive" value="yes" id="newActive" checked>
+        <label class="form-check-label" for="newActive">Aktif</label>
+      </div>
+    </div>
+  </form>
+</div></div>
+
+<div class="row g-3">
+  <% signatures.forEach((signature) => { %>
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-body">
+        <div class="d-flex gap-3">
+          <div class="text-center">
+            <img src="<%= signature.qrPreview %>" alt="QR <%= signature.label %>" width="110" height="110">
+            <div class="small text-muted">Pratinjau QR</div>
+            <% if (signature.imageStoredName) { %>
+              <img class="mt-2" src="/admin/tanda-tangan/<%= signature.id %>/gambar" alt="Gambar <%= signature.label %>" style="max-width:140px;max-height:70px">
+            <% } %>
+          </div>
+          <div class="flex-grow-1">
+            <h2 class="h5 fw-bold mb-1"><%= signature.label %></h2>
+            <div><%= signature.officialName %> — <%= signature.officialPosition %></div>
+            <div class="small text-muted">
+              Jenis: <%= signature.signatureType %>
+              · <%= signature.isActive ? 'Aktif' : 'Nonaktif' %>
+              <% if (signature.isDefault) { %>· Utama<% } %>
+            </div>
+          </div>
+        </div>
+
+        <form class="row g-2 mt-3" method="post" action="/admin/tanda-tangan/<%= signature.id %>/edit" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-md-6">
+            <label class="form-label">Pejabat</label>
+            <select class="form-select" name="officialId" required>
+              <% officials.forEach((official) => { %>
+                <option value="<%= official.id %>" <%= Number(signature.officialId) === Number(official.id) ? 'selected' : '' %>>
+                  <%= official.name %> — <%= official.position %>
+                </option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nama tanda tangan</label>
+            <input class="form-control" name="label" value="<%= signature.label %>" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Jenis</label>
+            <select class="form-select" name="signatureType">
+              <option value="qr" <%= signature.signatureType === 'qr' ? 'selected' : '' %>>QR saja</option>
+              <option value="qr_dengan_gambar" <%= signature.signatureType === 'qr_dengan_gambar' ? 'selected' : '' %>>QR + gambar</option>
+              <option value="gambar" <%= signature.signatureType === 'gambar' ? 'selected' : '' %>>Gambar saja</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Ganti gambar</label>
+            <input class="form-control" type="file" name="image" accept=".jpg,.jpeg,.png">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Isi QR khusus</label>
+            <input class="form-control" name="qrText" value="<%= signature.qrText || '' %>">
+          </div>
+          <div class="col-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="isDefault" value="yes" id="default-<%= signature.id %>" <%= signature.isDefault ? 'checked' : '' %>>
+              <label class="form-check-label" for="default-<%= signature.id %>">Utama</label>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="isActive" value="yes" id="active-<%= signature.id %>" <%= signature.isActive ? 'checked' : '' %>>
+              <label class="form-check-label" for="active-<%= signature.id %>">Aktif</label>
+            </div>
+          </div>
+          <div class="col-md-3"><button class="btn btn-primary w-100">Simpan edit</button></div>
+        </form>
+
+        <form method="post" action="/admin/tanda-tangan/<%= signature.id %>/hapus" class="mt-2"
+              onsubmit="return confirm('Hapus tanda tangan ini?')">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-outline-danger">Hapus tanda tangan</button>
+        </form>
+      </div></div>
+    </div>
+  <% }) %>
+  <% if (!signatures.length) { %>
+    <div class="col-12"><div class="alert alert-secondary">Belum ada tanda tangan. Tambahkan pejabat terlebih dahulu, lalu buat tanda tangan QR.</div></div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

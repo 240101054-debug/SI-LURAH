@@ -1,0 +1,27 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Simulasi TTE</h1>
+<div class="alert alert-warning">
+  Ini hanya simulasi alur. Dokumen hasil simulasi ber-watermark
+  <strong>SIMULASI TTE / TIDAK SAH</strong> dan tidak mengubah permohonan menjadi selesai.
+</div>
+<div class="card"><div class="card-body">
+  <dl class="row">
+    <dt class="col-sm-4">Layanan</dt><dd class="col-sm-8"><%= signing.serviceName %></dd>
+    <dt class="col-sm-4">Kode registrasi</dt><dd class="col-sm-8"><%= signing.registrationCode %></dd>
+    <dt class="col-sm-4">Pemohon</dt><dd class="col-sm-8"><%= signing.applicantName %></dd>
+    <dt class="col-sm-4">Pejabat</dt><dd class="col-sm-8"><%= signing.officialName %> — <%= signing.officialPosition %></dd>
+    <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><%= signing.status %></dd>
+  </dl>
+  <% if (!canSign) { %>
+    <div class="alert alert-danger mb-0">
+      Sesi ini hanya dapat dilanjutkan oleh akun dashboard yang terhubung ke pejabat bersangkutan.
+      Admin tidak dapat menandatangani atas nama pejabat.
+    </div>
+  <% } else if (signing.status === 'proses') { %>
+    <form method="post" action="/admin/tte/<%= signing.transactionId %>/simulasi">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-warning">Selesaikan simulasi sebagai pejabat</button>
+    </form>
+  <% } %>
+</div></div>
+<%- include('partials/footer') %>

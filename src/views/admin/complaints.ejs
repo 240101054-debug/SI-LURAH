@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Pengaduan Masyarakat</h1>
+<% complaints.forEach((item)=>{ %><div class="card mb-3"><div class="card-body">
+<div class="d-flex justify-content-between"><strong><%= item.trackingCode %> · <%= item.category %></strong><span class="badge text-bg-secondary"><%= item.status %></span></div>
+<p class="mt-2"><%= item.body %></p><p class="small text-muted"><%= item.reporterName || 'Tanpa nama' %> · <%= item.whatsapp %><% if (item.photoStoredName) { %> · <a href="/admin/pengaduan/<%= item.id %>/foto">Lihat foto</a><% } %></p>
+<form class="row g-2" method="post" action="/admin/pengaduan/<%= item.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="col-md-3"><select class="form-select" name="status"><% ['baru','ditangani','selesai','ditolak'].forEach((status)=>{ %><option value="<%= status %>" <%= item.status===status?'selected':'' %>><%= status %></option><% }) %></select></div>
+<div class="col-md-7"><input class="form-control" name="citizenResponse" value="<%= item.citizenResponse || '' %>" placeholder="Tanggapan untuk warga"></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Simpan</button></div></form></div></div><% }) %>
+<% if (!complaints.length) { %><div class="alert alert-info">Belum ada pengaduan tersimpan. Formulir pengaduan publik masih tahap berikutnya.</div><% } %>
+<%- include('partials/footer') %>

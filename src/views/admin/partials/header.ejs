@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Dashboard SIKELURAH</title>
+  <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/app.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-navy">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/admin">SIKELURAH <span class="fw-normal">Kanigoro</span></a>
+    <% if (adminUser) { %>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="adminNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="/admin">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/admin/permohonan">Permohonan</a></li>
+          <li class="nav-item"><a class="nav-link" href="/admin/pengaduan">Pengaduan</a></li>
+          <% if (['super_admin','admin','carik'].includes(adminUser.role)) { %>
+            <li class="nav-item"><a class="nav-link" href="/admin/pejabat">Pejabat</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/tanda-tangan">Tanda Tangan</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/tte">TTE PSrE</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/layanan">Layanan</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/template-surat">Template Surat</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/profil">Profil</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/penduduk">Data Excel</a></li>
+          <% } %>
+          <% if (adminUser.role === 'super_admin') { %>
+            <li class="nav-item"><a class="nav-link" href="/admin/pengguna">Pengguna</a></li>
+          <% } %>
+        </ul>
+        <span class="navbar-text text-white me-3"><%= adminUser.name %> · <%= roleLabels[adminUser.role] %></span>
+        <form method="post" action="/admin/logout" class="d-inline">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-outline-light btn-sm" type="submit">Keluar</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+</nav>
+<main class="container py-4">
+  <% if (message) { %><div class="alert alert-success"><%= message %></div><% } %>

@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+<section class="container py-5">
+  <a href="/layanan/<%= service.category %>">← Kembali ke daftar layanan</a>
+  <div class="card service-card mt-3"><div class="card-body p-4">
+    <span class="badge dummy-badge mb-3">Persyaratan dummy — wajib diverifikasi kelurahan</span>
+    <h1 class="fw-bold"><%= service.name %></h1>
+    <p class="lead"><%= service.description %></p>
+    <h2 class="h5 mt-4">Dokumen yang perlu disiapkan</h2>
+    <ul><% service.requirements.forEach((item) => { %><li><%= item %></li><% }) %></ul>
+    <h2 class="h5 mt-4">Alur pengajuan</h2>
+    <ol><% service.process.forEach((item) => { %><li><%= item %></li><% }) %></ol>
+    <p><strong>Estimasi proses:</strong> <%= service.estimate %></p>
+    <% if (service.online) { %>
+      <a class="btn btn-service btn-lg" href="/pengajuan/<%= service.slug %>">Ajukan layanan</a>
+    <% } else { %>
+      <div class="alert alert-info mb-0">Layanan ini pada scaffold hanya berupa informasi dan pengantar sesuai kewenangan kelurahan.</div>
+    <% } %>
+  </div></div>
+</section>
+<%- include('../partials/footer') %>

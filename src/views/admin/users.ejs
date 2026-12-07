@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Pengguna Petugas</h1>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Tambah pengguna</h2>
+<form class="row g-3" method="post" action="/admin/pengguna"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="col-md-3"><label class="form-label">Nama</label><input class="form-control" name="name" required></div>
+<div class="col-md-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
+<div class="col-md-3"><label class="form-label">Kata sandi awal</label><input class="form-control" type="password" name="password" minlength="10" required></div>
+<div class="col-md-2"><label class="form-label">Peran</label><select class="form-select" name="role"><% Object.entries(roleLabels).forEach(([value,label])=>{ %><option value="<%= value %>"><%= label %></option><% }) %></select></div>
+<div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">Tambah</button></div></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th></tr></thead><tbody>
+<% users.forEach((user)=>{ %><tr><td><%= user.name %></td><td><%= user.email %></td><td><%= roleLabels[user.role] %></td><td><%= user.isActive?'Aktif':'Nonaktif' %></td></tr><% }) %>
+</tbody></table></div></div>
+<%- include('partials/footer') %>

@@ -1,0 +1,22 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: sikelurah-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-sikelurah}
+      MYSQL_USER: ${DB_USER:-sikelurah}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sikelurah_dev_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - sikelurah_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_dev_password}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  sikelurah_mysql:

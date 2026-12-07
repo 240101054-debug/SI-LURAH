@@ -1,0 +1,19 @@
+<%- include('../partials/header') %>
+<section class="container py-5">
+  <div class="row justify-content-center"><div class="col-lg-8">
+    <div class="card service-card"><div class="card-body p-4 text-center">
+      <h1 class="fw-bold text-success">Pengajuan dummy diterima</h1>
+      <p>PDF draft sudah dibuat. Dokumen ini <strong>belum disahkan</strong> dan ber-watermark DRAFT.</p>
+      <p class="mb-1">Kode registrasi Anda</p>
+      <p class="registration-code fw-bold"><%= application.registrationCode %></p>
+      <p>Status: <span class="badge text-bg-warning"><%= application.statusLabel %></span></p>
+      <p>Dokumen persyaratan diterima: <strong><%= application.documentCount %> file</strong></p>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a class="btn btn-service" href="/unduh/<%= downloadToken %>" target="_blank" rel="noopener">Preview / Unduh PDF Draft</a>
+        <a class="btn btn-outline-primary" href="/cek-status">Cek Status</a>
+      </div>
+      <p class="text-secondary mt-3 mb-0">Tautan unduh berlaku <%= downloadTokenTtlMinutes %> menit.</p>
+    </div></div>
+  </div></div>
+</section>
+<%- include('../partials/footer') %>

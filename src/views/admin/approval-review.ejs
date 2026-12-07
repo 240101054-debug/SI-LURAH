@@ -1,0 +1,56 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Persetujuan Pejabat</h1>
+<p class="text-muted">
+  Halaman ini dibuka melalui QR persetujuan. Keputusan hanya dapat diberikan oleh
+  <strong><%= approval.officialName %></strong> (<%= approval.officialPosition %>)
+  menggunakan akun dashboard miliknya.
+</p>
+
+<% if (approval.expired) { %><div class="alert alert-danger">QR persetujuan sudah kedaluwarsa. Minta admin/Carik membuat QR baru.</div><% } %>
+<% if (approval.status !== 'menunggu') { %><div class="alert alert-info">Keputusan sudah tersimpan: <strong><%= approval.status %></strong>.</div><% } %>
+<% if (!canDecide && approval.status === 'menunggu' && !approval.expired) { %>
+  <div class="alert alert-warning">Akun yang sedang login bukan akun pejabat bersangkutan, sehingga keputusan tidak dapat diberikan.</div>
+<% } %>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold"><%= application.serviceName %></h2>
+  <dl class="row mb-0">
+    <dt class="col-sm-4">Kode registrasi</dt><dd class="col-sm-8"><%= application.registrationCode %></dd>
+    <dt class="col-sm-4">Pemohon</dt><dd class="col-sm-8"><%= application.applicantName %></dd>
+    <dt class="col-sm-4">Alamat</dt><dd class="col-sm-8"><%= application.address %></dd>
+    <% (application.templateFields || []).forEach((field) => { %>
+      <dt class="col-sm-4"><%= field.label %></dt><dd class="col-sm-8"><%= application.extraData?.[field.name] || '-' %></dd>
+    <% }) %>
+    <dt class="col-sm-4">Keperluan</dt><dd class="col-sm-8"><%= application.purpose %></dd>
+    <dt class="col-sm-4">Nomor surat</dt><dd class="col-sm-8"><%= application.letterNumber?.letterNumber || 'Belum dicadangkan' %></dd>
+    <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><%= application.statusLabel %></dd>
+  </dl>
+  <% if (application.drafts?.length) { %>
+    <hr>
+    <a class="btn btn-outline-primary" target="_blank" href="/admin/permohonan/<%= application.id %>/draft/<%= application.drafts[0].id %>">
+      Buka PDF draft terbaru
+    </a>
+  <% } %>
+</div></div>
+
+<% if (canDecide) { %>
+<div class="card"><div class="card-body">
+  <h2 class="h5 fw-bold">Keputusan pejabat</h2>
+  <form method="post" action="/admin/persetujuan/<%= token %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="mb-3">
+      <label class="form-label">Catatan</label>
+      <textarea class="form-control" name="note" rows="3" placeholder="Catatan persetujuan, perbaikan, atau alasan penolakan"></textarea>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-success" name="decision" value="disetujui">Setujui dan lanjut TTE</button>
+      <button class="btn btn-warning" name="decision" value="perlu_perbaikan">Minta perbaikan</button>
+      <button class="btn btn-outline-danger" name="decision" value="ditolak">Tolak</button>
+    </div>
+    <div class="form-text mt-2">
+      Menyetujui melalui QR belum membuat dokumen sah. Setelah disetujui, pejabat melanjutkan autentikasi TTE melalui PSrE.
+    </div>
+  </form>
+</div></div>
+<% } %>
+<%- include('partials/footer') %>

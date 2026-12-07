@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Permohonan Masyarakat</h1>
+<form class="row g-2 my-3" method="get">
+<div class="col-md-6"><input class="form-control" name="q" value="<%= filters.q %>" placeholder="Cari kode, nama, WhatsApp, layanan"></div>
+<div class="col-md-4"><select class="form-select" name="status"><option value="">Semua status</option><% Object.entries(statusLabels).forEach(([value,label])=>{ %><option value="<%= value %>" <%= filters.status===value?'selected':'' %>><%= label %></option><% }) %></select></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Kode</th><th>Pemohon</th><th>Layanan</th><th>Dokumen</th><th>Status</th><th>Pejabat</th><th></th></tr></thead><tbody>
+<% applications.forEach((item)=>{ %><tr><td><%= item.registrationCode %></td><td><%= item.applicantName %><div class="small text-muted"><%= item.whatsapp %></div></td><td><%= item.serviceName %></td><td><%= item.documentCount %></td><td><span class="badge text-bg-secondary"><%= item.statusLabel %></span></td><td><%= item.assignedOfficialName || '-' %></td><td><a class="btn btn-sm btn-outline-primary" href="/admin/permohonan/<%= item.id %>">Periksa</a></td></tr><% }) %>
+<% if (!applications.length) { %><tr><td colspan="7" class="text-muted">Tidak ada permohonan yang cocok.</td></tr><% } %>
+</tbody></table></div></div>
+<%- include('partials/footer') %>

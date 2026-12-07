@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<section class="container py-5"><div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="fw-bold">Verifikasi Dokumen SIKELURAH</h1>
+<p class="text-muted">Halaman ini hanya menampilkan metadata keaslian minimal. NIK, alamat, keperluan, dan isi surat tidak ditampilkan.</p>
+<% if (!document) { %>
+<div class="alert alert-danger"><h2 class="h5 fw-bold">Dokumen tidak ditemukan</h2><p class="mb-0">Tautan verifikasi tidak valid atau dokumen tidak terdaftar di SIKELURAH.</p></div>
+<% } else { %>
+<div class="card service-card"><div class="card-body p-4">
+<div class="alert <%= document.isFinal ? 'alert-success' : 'alert-warning' %>"><strong><%= document.validityLabel %></strong>
+<% if (!document.isFinal) { %><div>Dokumen ini belum merupakan surat final dan tidak boleh dinyatakan sah sebelum TTE tersertifikasi pejabat melalui PSrE.</div><% } %></div>
+<dl class="row mb-0">
+<dt class="col-sm-4">Penerbit</dt><dd class="col-sm-8">Kalurahan Kanigoro, Kapanewon Saptosari, Kabupaten Gunungkidul</dd>
+<dt class="col-sm-4">Jenis surat</dt><dd class="col-sm-8"><%= document.serviceName %></dd>
+<dt class="col-sm-4">Jenis dokumen</dt><dd class="col-sm-8"><%= document.kind === 'final' ? 'Final' : 'Draft' %> versi <%= document.version %></dd>
+<dt class="col-sm-4">Nomor surat</dt><dd class="col-sm-8"><%= document.letterNumber || 'Belum diterbitkan' %></dd>
+<dt class="col-sm-4">Pejabat</dt><dd class="col-sm-8"><%= document.officialName ? document.officialName+' — '+document.officialPosition : 'Belum ditetapkan' %></dd>
+<dt class="col-sm-4">Status permohonan</dt><dd class="col-sm-8"><%= document.applicationStatusLabel %></dd>
+<dt class="col-sm-4">Waktu dokumen dibuat</dt><dd class="col-sm-8"><%= new Date(document.createdAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}) %> WIB</dd>
+<% if (document.issuedAt) { %><dt class="col-sm-4">Waktu diterbitkan</dt><dd class="col-sm-8"><%= new Date(document.issuedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}) %> WIB</dd><% } %>
+</dl></div></div>
+<% } %>
+</div></div></section>
+<%- include('../partials/footer') %>

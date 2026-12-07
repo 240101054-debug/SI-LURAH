@@ -1,0 +1,78 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Tanda Tangan Elektronik PSrE</h1>
+<p class="text-muted">
+  Admin/Carik hanya menyiapkan dokumen dan memilih pejabat. Autentikasi sertifikat,
+  passphrase, OTP, atau biometrik dilakukan langsung oleh pejabat melalui PSrE.
+  SIKELURAH tidak menyimpan passphrase, OTP, atau kunci privat pejabat.
+</p>
+
+<div class="alert <%= readiness.mode === 'production' && readiness.ready ? 'alert-success' : 'alert-warning' %>">
+  Mode saat ini: <strong><%= readiness.mode %></strong> · Penyedia: <strong><%= readiness.provider %></strong>.
+  <% if (readiness.mode !== 'production') { %>
+    Hasil mode ini adalah simulasi/sandbox dan <strong>tidak sah</strong> sebagai surat final.
+  <% } else if (!readiness.ready) { %>
+    Konfigurasi production belum lengkap.
+  <% } %>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Kesiapan konfigurasi</h2>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Item</th><th>Status</th><th>Keterangan</th></tr></thead>
+    <tbody>
+      <% readiness.checks.forEach((check) => { %>
+        <tr>
+          <td><%= check.label %></td>
+          <td><span class="badge <%= check.ok ? 'text-bg-success' : 'text-bg-danger' %>"><%= check.ok ? 'Siap' : 'Belum' %></span></td>
+          <td><%= check.value %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <p class="small text-muted mt-3 mb-0">
+    Callback PSrE: <code>/webhooks/psre</code>. Jalur pemerintah yang perlu dicek lebih dahulu adalah
+    BSrE BSSN melalui pemerintah daerah/Diskominfo, termasuk verifikator instansi, sertifikat pejabat,
+    modul eSign/API, sandbox, dan persetujuan kerja sama.
+  </p>
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 fw-bold">Pejabat dan sertifikat</h2>
+  <% officials.forEach((official) => { %>
+    <div class="border-bottom py-2">
+      <strong><%= official.name %></strong> — <%= official.position %><br>
+      <span class="small text-muted">
+        Akun dashboard: <%= official.userId ? 'terhubung' : 'belum terhubung' %> ·
+        Email sertifikat: <%= official.certificateEmail || 'belum diisi' %> ·
+        Status sertifikat: <%= official.certificateStatus %>
+      </span>
+    </div>
+  <% }) %>
+  <% if (!officials.length) { %><p class="text-muted mb-0">Belum ada pejabat. Tambahkan melalui menu Pejabat.</p><% } %>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h2 class="h5 fw-bold">Antrean TTE</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Permohonan</th><th>Pejabat</th><th>Mode</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <% queue.forEach((item) => { %>
+        <tr>
+          <td><%= item.serviceName %><br><span class="small text-muted"><%= item.registrationCode %> · <%= item.applicantName %></span></td>
+          <td><%= item.officialName %><br><span class="small text-muted"><%= item.officialPosition %></span></td>
+          <td><%= item.mode %></td>
+          <td><%= item.status %><% if (item.failureReason) { %><br><span class="small text-danger"><%= item.failureReason %></span><% } %></td>
+          <td>
+            <% if (item.mode === 'mock' && item.status === 'proses') { %>
+              <a class="btn btn-sm btn-outline-primary" href="/admin/tte/<%= item.transactionId %>/simulasi">Buka simulasi</a>
+            <% } else if (item.signingUrl && /^https?:\/\//.test(item.signingUrl)) { %>
+              <a class="btn btn-sm btn-outline-primary" href="<%= item.signingUrl %>">Lanjutkan ke PSrE</a>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!queue.length) { %><tr><td colspan="5" class="text-muted">Belum ada sesi TTE.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div></div>
+<%- include('partials/footer') %>

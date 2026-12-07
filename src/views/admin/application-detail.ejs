@@ -1,0 +1,107 @@
+<%- include('partials/header') %>
+<a href="/admin/permohonan">← Kembali ke daftar</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start mt-2">
+<div><h1 class="h3 fw-bold mb-1"><%= application.serviceName %></h1><p class="text-muted mb-0"><%= application.registrationCode %> · <%= new Date(application.createdAt).toLocaleString('id-ID') %></p></div>
+<span class="badge text-bg-primary fs-6"><%= application.statusLabel %></span></div>
+<div class="row g-4 mt-2">
+<div class="col-lg-7">
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Data pemohon</h2>
+<dl class="row mb-0"><dt class="col-sm-4">Nama</dt><dd class="col-sm-8"><%= application.applicantName %></dd>
+<dt class="col-sm-4">WhatsApp</dt><dd class="col-sm-8"><%= application.whatsapp %></dd>
+<dt class="col-sm-4">Alamat</dt><dd class="col-sm-8"><%= application.address %></dd>
+<% (application.templateFields || []).forEach((field)=>{ %><dt class="col-sm-4"><%= field.label %></dt><dd class="col-sm-8"><%= application.extraData?.[field.name] || '-' %></dd><% }) %>
+<dt class="col-sm-4">Keperluan</dt><dd class="col-sm-8"><%= application.purpose %></dd>
+<dt class="col-sm-4">Pejabat</dt><dd class="col-sm-8"><%= application.assignedOfficialName ? application.assignedOfficialName+' — '+application.assignedOfficialPosition : 'Belum dipilih' %></dd><dt class="col-sm-4">Tanda tangan</dt><dd class="col-sm-8"><%= application.assignedSignatureLabel || 'Belum dipilih' %></dd></dl></div></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Dokumen persyaratan</h2>
+<% application.documents.forEach((doc)=>{ %><div class="d-flex justify-content-between border-bottom py-2"><span><%= doc.originalName %> <small class="text-muted">(<%= Math.ceil(doc.sizeBytes/1024) %> KB)</small></span><a href="/admin/permohonan/<%= application.id %>/dokumen/<%= doc.id %>">Unduh</a></div><% }) %>
+<% if (!application.documents.length) { %><p class="text-muted mb-0">Tidak ada dokumen.</p><% } %></div></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">PDF draft</h2>
+<% application.drafts.forEach((draft)=>{ %><div class="d-flex justify-content-between border-bottom py-2"><span><%= draft.kind %> versi <%= draft.version %></span><a href="/admin/permohonan/<%= application.id %>/draft/<%= draft.id %>">Buka PDF</a></div><% }) %>
+<p class="small text-muted mt-2 mb-0">Draft ber-watermark DRAFT/BELUM DISAHKAN dan bukan dokumen final.</p></div></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Riwayat status</h2>
+<% application.history.forEach((item)=>{ %><div class="border-bottom py-2"><strong><%= statusLabels[item.newStatus] || item.newStatus %></strong><div><%= item.citizenNote || '' %></div><small class="text-muted"><%= item.changedByName || 'Sistem' %> · <%= new Date(item.createdAt).toLocaleString('id-ID') %></small></div><% }) %></div></div>
+<div class="card"><div class="card-body"><h2 class="h5 fw-bold">Riwayat koreksi</h2>
+<% application.corrections.forEach((item)=>{ %><div class="border-bottom py-2"><strong><%= item.fieldName %></strong>: <%= item.oldValue %> → <%= item.newValue %><div class="small"><%= item.reason || '' %></div><small class="text-muted"><%= item.correctedByName || 'Petugas' %> · draft v<%= item.draftVersion %></small></div><% }) %>
+<% if (!application.corrections.length) { %><p class="text-muted mb-0">Belum ada koreksi.</p><% } %></div></div>
+</div>
+<div class="col-lg-5">
+<% if (canEdit) { %>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Ubah status</h2>
+<form method="post" action="/admin/permohonan/<%= application.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-3"><select class="form-select" name="status"><% Object.entries(statusLabels).forEach(([value,label])=>{ %><option value="<%= value %>" <%= application.status===value?'selected':'' %>><%= label %></option><% }) %></select></div>
+<div class="mb-3"><label class="form-label">Catatan untuk warga</label><textarea class="form-control" name="citizenNote" rows="2"></textarea></div>
+<div class="mb-3"><label class="form-label">Catatan internal</label><textarea class="form-control" name="internalNote" rows="2"></textarea></div>
+<button class="btn btn-primary">Simpan status</button></form></div></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Koreksi data & buat draft baru</h2>
+<form method="post" action="/admin/permohonan/<%= application.id %>/koreksi"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-3"><label class="form-label">Nama</label><input class="form-control" name="applicantName" value="<%= application.applicantName %>" required></div>
+<div class="mb-3"><label class="form-label">WhatsApp</label><input class="form-control" name="whatsapp" value="<%= application.whatsapp %>" required></div>
+<div class="mb-3"><label class="form-label">Alamat</label><textarea class="form-control" name="address" rows="2" required><%= application.address %></textarea></div>
+<div class="mb-3"><label class="form-label">Keperluan</label><textarea class="form-control" name="purpose" rows="2" required><%= application.purpose %></textarea></div>
+<% (application.templateFields || []).forEach((field)=>{ %>
+<div class="mb-3"><label class="form-label"><%= field.label %></label>
+<% if (field.type === 'select') { %><select class="form-select" name="extra_<%= field.name %>"><% field.options.forEach((option)=>{ %><option value="<%= option %>" <%= application.extraData?.[field.name]===option?'selected':'' %>><%= option %></option><% }) %></select>
+<% } else if (field.type === 'textarea') { %><textarea class="form-control" name="extra_<%= field.name %>" rows="2"><%= application.extraData?.[field.name] || '' %></textarea>
+<% } else { %><input class="form-control" type="<%= field.type || 'text' %>" name="extra_<%= field.name %>" value="<%= application.extraData?.[field.name] || '' %>"><% } %>
+</div><% }) %>
+<div class="mb-3"><label class="form-label">Alasan koreksi</label><input class="form-control" name="reason" placeholder="Contoh: perbaikan ejaan sesuai KTP"></div>
+<button class="btn btn-warning">Simpan koreksi</button></form></div></div>
+<% } %>
+<% if (['super_admin','admin','carik'].includes(adminUser.role)) { %>
+<div class="card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Penomoran surat final</h2>
+<% if (application.letterNumber) { %>
+<div class="alert alert-success"><strong><%= application.letterNumber.letterNumber %></strong><br>Status: <%= application.letterNumber.status %><%= application.letterNumber.isManual ? ' · nomor manual' : '' %></div>
+<p class="small text-muted">Nomor dicadangkan untuk permohonan ini dan menjadi nomor final setelah TTE PSrE berhasil.</p>
+<% if (application.letterNumber.status === 'dicadangkan') { %>
+<form method="post" action="/admin/permohonan/<%= application.id %>/nomor-surat/batal"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-2"><input class="form-control" name="reason" placeholder="Alasan pembatalan"></div>
+<button class="btn btn-outline-danger">Batalkan reservasi</button></form>
+<% } %>
+<% } else { %>
+<p class="small text-muted">Cadangkan nomor unik sebelum diteruskan untuk tanda tangan. Urutan otomatis terpisah per layanan dan tahun.</p>
+<form method="post" action="/admin/permohonan/<%= application.id %>/nomor-surat"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-2"><label class="form-label">Nomor manual (opsional)</label><input class="form-control" name="manualNumber" placeholder="Kosongkan untuk nomor otomatis"></div>
+<div class="mb-3"><label class="form-label">Catatan</label><input class="form-control" name="reason" placeholder="Contoh: mengikuti register manual"></div>
+<button class="btn btn-primary">Cadangkan nomor surat</button></form>
+<% } %>
+<% if (application.letterNumberHistory?.length) { %><hr><h3 class="h6 fw-bold">Riwayat nomor</h3>
+<% application.letterNumberHistory.forEach((item)=>{ %><div class="small border-bottom py-1"><%= item.letterNumber %> · <%= item.status %><%= item.reason ? ' · '+item.reason : '' %></div><% }) %><% } %>
+</div></div>
+<div class="card"><div class="card-body"><h2 class="h5 fw-bold">Pilih pejabat penandatangan</h2>
+<p class="small text-muted">Admin hanya memilih pejabat. Penandatanganan resmi tetap dilakukan pejabat sendiri melalui TTE PSrE.</p>
+<form method="post" action="/admin/permohonan/<%= application.id %>/pejabat"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-3"><label class="form-label">Pejabat</label><select class="form-select" name="officialId" id="officialSelect" required><option value="">Pilih pejabat aktif</option><% application.officials.forEach((official)=>{ %><option value="<%= official.id %>" <%= Number(application.assignedOfficialId)===Number(official.id)?'selected':'' %>><%= official.name %> — <%= official.position %></option><% }) %></select></div>
+<div class="mb-3"><label class="form-label">Tanda tangan QR/gambar</label><select class="form-select" name="signatureId" id="signatureSelect"><option value="">Gunakan tanda tangan utama pejabat</option><% (application.signatures || []).forEach((signature)=>{ %><option value="<%= signature.id %>" data-official-id="<%= signature.officialId %>" <%= Number(application.assignedSignatureId)===Number(signature.id)?'selected':'' %>><%= signature.label %> — <%= signature.officialName %> (<%= signature.signatureType %><%= signature.isDefault ? ', utama' : '' %>)</option><% }) %></select><div class="form-text">QR tanda tangan akan tampil di blok penandatangan PDF draft terbaru. Kelola pilihan di menu Tanda Tangan.</div></div>
+<button class="btn btn-success" <%= application.officials.length?'':'disabled' %>>Pilih pejabat & tanda tangan</button></form>
+<script>
+(function(){
+  var official=document.getElementById('officialSelect');
+  var signature=document.getElementById('signatureSelect');
+  function filterSignatures(){
+    Array.from(signature.options).forEach(function(option){
+      if(!option.value) return;
+      option.hidden = Boolean(official.value) && option.dataset.officialId !== official.value;
+    });
+    if(signature.selectedOptions[0] && signature.selectedOptions[0].hidden) signature.value='';
+  }
+  official.addEventListener('change', filterSignatures);
+  filterSignatures();
+})();
+</script>
+<% if (application.assignedOfficialId) { %>
+<form method="post" action="/admin/permohonan/<%= application.id %>/qr-persetujuan" class="mt-3">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<button class="btn btn-primary">Buat QR persetujuan pejabat</button>
+<div class="form-text">QR berlaku 24 jam. Pejabat tetap wajib login dengan akunnya dan mengautentikasi TTE sendiri.</div>
+</form>
+<form method="post" action="/admin/permohonan/<%= application.id %>/tte/mulai" class="mt-3">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<button class="btn btn-outline-success">Siapkan sesi TTE PSrE</button>
+<div class="form-text">Sesi hanya menyiapkan dokumen. Autentikasi TTE tetap dilakukan pejabat yang bersangkutan.</div>
+</form>
+<% } %>
+<% if (!application.officials.length) { %><div class="alert alert-warning mt-3 mb-0">Belum ada pejabat aktif. Tambahkan di menu Pejabat.</div><% } %>
+</div></div>
+<% } %>
+</div></div>
+<%- include('partials/footer') %>

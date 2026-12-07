@@ -1,0 +1,57 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Template Surat per Layanan</h1>
+<p class="text-muted">
+  Setiap penyimpanan membuat versi baru dan mengaktifkannya untuk pengajuan berikutnya.
+  Draft lama tetap tercatat dengan versi template saat dibuat. Redaksi resmi wajib diverifikasi kalurahan.
+</p>
+<div class="alert alert-info">
+  Placeholder umum: <code>{{nama}}</code>, <code>{{nik}}</code>, <code>{{whatsapp}}</code>,
+  <code>{{alamat}}</code>, <code>{{keperluan}}</code>, <code>{{layanan}}</code>, <code>{{kodeRegistrasi}}</code>.
+  Placeholder khusus tercantum pada setiap template.
+</div>
+
+<% templates.forEach((template) => { %>
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center">
+        <h2 class="h5 fw-bold mb-1"><%= template.serviceName %></h2>
+        <span class="badge text-bg-secondary">Versi aktif <%= template.version || 'awal' %></span>
+      </div>
+      <p class="small text-muted">
+        Field khusus:
+        <% if (template.fields.length) { %>
+          <% template.fields.forEach((field) => { %><code>{{<%= field.name %>}}</code> <% }) %>
+        <% } else { %>tidak ada<% } %>
+      </p>
+      <form method="post" action="/admin/template-surat/<%= template.serviceId %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-3">
+          <label class="form-label">Redaksi isi surat</label>
+          <textarea class="form-control" name="body" rows="8" required><%= template.body %></textarea>
+          <div class="form-text">Pisahkan paragraf dengan baris kosong.</div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-3">
+            <label class="form-label">Kode layanan</label>
+            <input class="form-control" name="letterCode" value="<%= template.letterCode %>">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Format nomor surat</label>
+            <input class="form-control" name="numberFormat" value="<%= template.numberFormat %>">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Nomor urut berikutnya (tahun ini)</label>
+            <input class="form-control" type="number" min="1" name="nextNumber" value="<%= template.nextNumber %>">
+          </div>
+          <div class="form-text">
+            Placeholder: <code>{kode}</code>, <code>{nomor:3}</code>, <code>{bulan}</code>,
+            <code>{bulanRomawi}</code>, <code>{tahun}</code>, <code>{tanggal}</code>.
+            Kode dan format awal masih contoh dan wajib diverifikasi kalurahan.
+          </div>
+        </div>
+        <button class="btn btn-primary">Simpan sebagai versi baru</button>
+      </form>
+    </div>
+  </div>
+<% }) %>
+<%- include('partials/footer') %>

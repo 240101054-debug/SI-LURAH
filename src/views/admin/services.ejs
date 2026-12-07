@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Layanan</h1><p class="text-muted">Perbarui deskripsi, proses, estimasi, dan status verifikasi. Persyaratan resmi wajib diverifikasi kalurahan.</p>
+<% services.forEach((service)=>{ %><div class="card mb-3"><div class="card-body">
+<form method="post" action="/admin/layanan/<%= service.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="row g-3"><div class="col-md-6"><label class="form-label">Nama layanan</label><input class="form-control" name="name" value="<%= service.name %>"></div>
+<div class="col-md-6"><label class="form-label">Estimasi</label><input class="form-control" name="estimate" value="<%= service.estimate %>"></div>
+<div class="col-12"><label class="form-label">Deskripsi</label><textarea class="form-control" name="description" rows="2"><%= service.description %></textarea></div>
+<div class="col-12"><label class="form-label">Alur proses (satu langkah per baris)</label><textarea class="form-control" name="processText" rows="3"><%= service.processText || (service.process||[]).join('\n') %></textarea></div>
+<div class="col-md-3 form-check ms-2"><input class="form-check-input" type="checkbox" name="online" value="yes" <%= service.online?'checked':'' %>><label class="form-check-label">Bisa diajukan online</label></div>
+<div class="col-md-3 form-check"><input class="form-check-input" type="checkbox" name="active" value="yes" <%= service.active===false?'':'checked' %>><label class="form-check-label">Aktif</label></div>
+<div class="col-md-3 form-check"><input class="form-check-input" type="checkbox" name="verified" value="yes" <%= service.verified?'checked':'' %>><label class="form-check-label">Sudah diverifikasi kalurahan</label></div>
+<div class="col-md-2"><button class="btn btn-primary">Simpan</button></div></div></form></div></div><% }) %>
+<%- include('partials/footer') %>

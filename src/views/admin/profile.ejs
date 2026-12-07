@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold">Profil Kalurahan</h1>
+<div class="card"><div class="card-body"><form method="post" action="/admin/profil"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label">Nama</label><input class="form-control" name="name" value="<%= profile.name %>"></div>
+<div class="col-md-6"><label class="form-label">Jam operasional</label><input class="form-control" name="operatingHours" value="<%= profile.operatingHours %>"></div>
+<div class="col-12"><label class="form-label">Alamat kantor</label><textarea class="form-control" name="address" rows="2"><%= profile.address %></textarea></div>
+<div class="col-md-6"><label class="form-label">Telepon resmi</label><input class="form-control" name="officialPhone" value="<%= profile.officialPhone %>"></div>
+<div class="col-md-6"><label class="form-label">Email resmi</label><input class="form-control" name="officialEmail" value="<%= profile.officialEmail %>"></div>
+<div class="col-12"><label class="form-label">Sejarah</label><textarea class="form-control" name="history" rows="4"><%= profile.history || '' %></textarea></div>
+<div class="col-md-6"><label class="form-label">Visi</label><textarea class="form-control" name="vision" rows="3"><%= profile.vision || '' %></textarea></div>
+<div class="col-md-6"><label class="form-label">Misi</label><textarea class="form-control" name="mission" rows="3"><%= profile.mission || '' %></textarea></div>
+<div class="col-12"><label class="form-label">Struktur organisasi / perangkat</label><textarea class="form-control" name="organizationText" rows="5"><%= profile.organizationText || '' %></textarea></div>
+<div class="col-12"><button class="btn btn-primary">Simpan profil</button></div></div></form></div></div>
+<%- include('partials/footer') %>

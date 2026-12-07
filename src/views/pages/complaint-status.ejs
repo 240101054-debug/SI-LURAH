@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<section class="container py-5"><div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="fw-bold">Status Pengaduan</h1>
+<div class="card service-card"><div class="card-body p-4">
+<dl class="row mb-0">
+<dt class="col-sm-4">Kode pelacakan</dt><dd class="col-sm-8"><%= result.trackingCode %></dd>
+<dt class="col-sm-4">Kategori</dt><dd class="col-sm-8"><%= result.category %></dd>
+<dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge text-bg-primary"><%= result.statusLabel %></span></dd>
+<dt class="col-sm-4">Tanggapan petugas</dt><dd class="col-sm-8"><%= result.citizenResponse || 'Belum ada tanggapan.' %></dd>
+</dl></div></div>
+<a class="btn btn-outline-secondary mt-3" href="/cek-status">Cek kode lain</a>
+</div></div></section>
+<%- include('../partials/footer') %>

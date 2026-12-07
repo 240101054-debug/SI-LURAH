@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<h1 class="h3 fw-bold mb-1">Dashboard Admin/Carik</h1>
+<p class="text-muted">Ringkasan pelayanan Kalurahan Kanigoro.</p>
+<div class="row g-3 mb-4">
+<% const cards=[['Total permohonan',stats.totalApplications],['Menunggu pemeriksaan',stats.waiting],['Sedang diproses',stats.processing],['Menunggu tanda tangan',stats.waitingSignature],['Selesai diterbitkan',stats.completed],['Pengaduan baru',stats.complaints],['Rumah tangga',stats.households.toLocaleString('id-ID')],['Anggota tercatat',stats.residents.toLocaleString('id-ID')]]; %>
+<% cards.forEach(([label,value])=>{ %><div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="h2 fw-bold"><%= value %></div><div><%= label %></div></div></div></div><% }) %>
+</div>
+<div class="card"><div class="card-body">
+<div class="d-flex justify-content-between align-items-center"><h2 class="h5 fw-bold">Permohonan terbaru</h2><a href="/admin/permohonan">Lihat semua</a></div>
+<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Kode</th><th>Pemohon</th><th>Layanan</th><th>Status</th><th></th></tr></thead><tbody>
+<% stats.recentApplications.forEach((item)=>{ %><tr><td><%= item.registrationCode %></td><td><%= item.applicantName %></td><td><%= item.serviceName %></td><td><span class="badge text-bg-secondary"><%= item.statusLabel %></span></td><td><a class="btn btn-sm btn-outline-primary" href="/admin/permohonan/<%= item.id %>">Buka</a></td></tr><% }) %>
+<% if (!stats.recentApplications.length) { %><tr><td colspan="5" class="text-muted">Belum ada permohonan.</td></tr><% } %>
+</tbody></table></div></div></div>
+<%- include('partials/footer') %>

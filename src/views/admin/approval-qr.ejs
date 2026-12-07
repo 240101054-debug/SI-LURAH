@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<div class="row justify-content-center"><div class="col-lg-7">
+<div class="card"><div class="card-body text-center">
+  <h1 class="h3 fw-bold">QR Persetujuan Pejabat</h1>
+  <p class="text-muted">
+    Tunjukkan QR ini kepada <strong><%= application.assignedOfficialName %></strong>
+    (<%= application.assignedOfficialPosition %>) untuk membuka halaman pemeriksaan permohonan
+    <strong><%= application.registrationCode %></strong>.
+  </p>
+  <img src="<%= qrDataUrl %>" alt="QR persetujuan pejabat" class="img-fluid" width="320" height="320">
+  <div class="alert alert-warning text-start mt-3">
+    QR hanya membuka halaman persetujuan dan berlaku sampai
+    <strong><%= new Date(expiresAt).toLocaleString('id-ID') %></strong>.
+    Pejabat tetap wajib login dengan akun dashboard yang terhubung kepadanya.
+    Persetujuan melalui QR bukan tanda tangan elektronik; TTE tetap diautentikasi pejabat melalui PSrE.
+  </div>
+  <label class="form-label">Tautan persetujuan</label>
+  <input class="form-control" value="<%= approvalUrl %>" readonly onclick="this.select()">
+  <div class="mt-3">
+    <button class="btn btn-outline-primary" onclick="window.print()">Cetak QR</button>
+    <a class="btn btn-secondary" href="/admin/permohonan/<%= application.id %>">Kembali ke permohonan</a>
+  </div>
+</div></div>
+</div></div>
+<%- include('partials/footer') %>

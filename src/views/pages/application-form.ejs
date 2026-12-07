@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<section class="container py-5">
+  <div class="row justify-content-center"><div class="col-lg-8">
+    <span class="badge dummy-badge mb-3">Data layanan dummy — gunakan data dummy untuk pengujian</span>
+    <h1 class="fw-bold">Pengajuan <%= service.name %></h1>
+    <p class="text-secondary">Setelah formulir terkirim, sistem membuat PDF draft A4 ber-watermark DRAFT / BELUM DISAHKAN dan kode registrasi.</p>
+    <% if (errors.length) { %>
+      <div class="alert alert-danger"><ul class="mb-0"><% errors.forEach((error) => { %><li><%= error %></li><% }) %></ul></div>
+    <% } %>
+    <form method="post" enctype="multipart/form-data" action="/pengajuan/<%= service.slug %>" class="card service-card"><div class="card-body p-4">
+      <div class="mb-3">
+        <label class="form-label" for="name">Nama lengkap</label>
+        <input class="form-control" id="name" name="name" value="<%= values.name || '' %>" required maxlength="120" autocomplete="name">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nik">NIK (opsional)</label>
+        <input class="form-control" id="nik" name="nik" value="<%= values.nik || '' %>" inputmode="numeric" maxlength="16" autocomplete="off">
+        <div class="form-text">Jangan masukkan NIK asli saat pengujian. NIK disimpan terenkripsi dan pada PDF draft ditampilkan tersamar.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="autofillKk">Nomor KK untuk isi otomatis (opsional, tidak disimpan)</label>
+        <div class="input-group">
+          <input class="form-control" id="autofillKk" inputmode="numeric" maxlength="16" autocomplete="off">
+          <button class="btn btn-outline-primary" type="button" id="autofillButton">Isi dari Data Kalurahan</button>
+        </div>
+        <div class="form-text" id="autofillMessage">Masukkan NIK dan nomor KK untuk membantu mengisi nama, alamat, dusun, dan RT/RW. Nomor KK hanya dipakai untuk pencocokan dan tidak disimpan pada pengajuan.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="whatsapp">Nomor WhatsApp</label>
+        <input class="form-control" id="whatsapp" name="whatsapp" value="<%= values.whatsapp || '' %>" required inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="address">Alamat</label>
+        <textarea class="form-control" id="address" name="address" required maxlength="500" rows="3"><%= values.address || '' %></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="purpose">Keperluan pengajuan</label>
+        <textarea class="form-control" id="purpose" name="purpose" required maxlength="500" rows="3"><%= values.purpose || '' %></textarea>
+      </div>
+      <% (service.templateFields || []).forEach((field) => { %>
+        <div class="mb-3">
+          <label class="form-label" for="extra-<%= field.name %>"><%= field.label %></label>
+          <% if (field.type === 'select') { %>
+            <select class="form-select" id="extra-<%= field.name %>" name="extra_<%= field.name %>" <%= field.required ? 'required' : '' %>>
+              <option value="">Pilih <%= field.label.toLowerCase() %></option>
+              <% field.options.forEach((option) => { %>
+                <option value="<%= option %>" <%= values['extra_' + field.name] === option ? 'selected' : '' %>><%= option %></option>
+              <% }) %>
+            </select>
+          <% } else if (field.type === 'textarea') { %>
+            <textarea class="form-control" id="extra-<%= field.name %>" name="extra_<%= field.name %>" rows="3" maxlength="1000" <%= field.required ? 'required' : '' %>><%= values['extra_' + field.name] || '' %></textarea>
+          <% } else { %>
+            <input class="form-control" id="extra-<%= field.name %>" name="extra_<%= field.name %>" type="<%= field.type || 'text' %>" value="<%= values['extra_' + field.name] || '' %>" placeholder="<%= field.placeholder || '' %>" maxlength="500" <%= field.required ? 'required' : '' %>>
+          <% } %>
+        </div>
+      <% }) %>
+      <div class="mb-3">
+        <label class="form-label" for="documents">Dokumen persyaratan</label>
+        <input class="form-control" id="documents" name="documents" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
+        <div class="form-text">Unggah <%= service.requirements.join(', ') %>. Format PDF/JPG/PNG, maksimal <%= maxUploadFiles %> file dan <%= maxUploadMb %> MB per file. Dokumen disimpan privat dan hanya dapat diakses petugas berwenang.</div>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="notifyWhatsapp" name="notifyWhatsapp" value="yes">
+        <label class="form-check-label" for="notifyWhatsapp">Saya bersedia menerima pemberitahuan status melalui WhatsApp.</label>
+      </div>
+      <div class="form-check mb-4">
+        <input class="form-check-input" type="checkbox" id="consent" name="consent" value="yes" required>
+        <label class="form-check-label" for="consent">Saya menyetujui data dan dokumen ini diproses untuk pengajuan layanan.</label>
+      </div>
+      <button class="btn btn-service btn-lg w-100" type="submit">Kirim Pengajuan</button>
+    </div></form>
+  </div></div>
+</section>
+<%- include('../partials/footer') %>

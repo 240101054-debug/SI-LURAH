@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<section class="container py-5"><div class="row justify-content-center"><div class="col-lg-7">
+<div class="card service-card"><div class="card-body p-5 text-center">
+<div class="display-6 mb-3">✓</div><h1 class="h3 fw-bold">Pengaduan diterima</h1>
+<p>Simpan kode pelacakan berikut. Gunakan kode ini dan nomor WhatsApp Anda pada halaman cek status.</p>
+<div class="alert alert-success fs-4 fw-bold"><%= complaint.trackingCode %></div>
+<p>Status: <strong><%= complaint.statusLabel %></strong></p>
+<a class="btn btn-primary" href="/cek-status">Cek Status Pengaduan</a>
+<a class="btn btn-outline-secondary" href="/">Kembali ke Beranda</a>
+</div></div></div></div></section>
+<%- include('../partials/footer') %>

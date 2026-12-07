@@ -1,0 +1,36 @@
+:root {
+  --navy: #0b2c4a;
+  --navy-dark: #071f35;
+  --green: #159947;
+  --ink: #17202a;
+}
+
+body {
+  color: var(--ink);
+  font-family: Inter, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  background: #f6f8fa;
+}
+
+.site-header { background: var(--navy); }
+.site-footer { background: var(--navy-dark); color: #fff; }
+.hero {
+  background: linear-gradient(135deg, var(--navy), #124d7a);
+  color: #fff;
+  padding: 3.5rem 0;
+}
+.hero .lead { max-width: 760px; }
+.btn-service {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  font-weight: 700;
+  min-height: 48px;
+}
+.btn-service:hover, .btn-service:focus { background: #0f7a39; border-color: #0f7a39; color: #fff; }
+.service-card { border: 0; border-radius: 1rem; box-shadow: 0 8px 24px rgb(11 44 74 / 8%); height: 100%; }
+.service-card .card-title { color: var(--navy); }
+.dummy-badge { background: #fff3cd; color: #664d03; }
+.form-control, .form-select { min-height: 48px; }
+.registration-code { font-size: 1.5rem; letter-spacing: .04em; }
+.bg-navy { background: var(--navy) !important; }

@@ -1,0 +1,69 @@
+<%- include('../partials/header') %>
+<section class="hero">
+  <div class="container">
+    <span class="badge dummy-badge mb-3">Profil dan data agregat</span>
+    <h1 class="display-5 fw-bold"><%= profile.name %></h1>
+    <p class="lead"><%= profile.address %></p>
+    <p class="mb-0">Sumber statistik: <%= profile.sourceLabel %>. Data pribadi warga tidak ditampilkan di halaman publik.</p>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card service-card"><div class="card-body"><div class="h2 fw-bold"><%= profile.stats.residents.toLocaleString('id-ID') %></div><div>Anggota rumah tangga tercatat</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card service-card"><div class="card-body"><div class="h2 fw-bold"><%= profile.stats.households.toLocaleString('id-ID') %></div><div>Baris rumah tangga</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card service-card"><div class="card-body"><div class="h2 fw-bold"><%= profile.hamlets.length %> dusun</div><div><%= profile.stats.rtCount %> RT · <%= profile.stats.rwCount %> RW</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card service-card"><div class="card-body"><div class="h2 fw-bold"><%= profile.stats.medianAge %> tahun</div><div>Median umur tercatat</div></div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card service-card"><div class="card-body p-4">
+        <h2 class="h4 fw-bold">Dusun di Kalurahan Kanigoro</h2>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Dusun</th><th class="text-end">Rumah tangga</th><th class="text-end">Anggota tercatat</th></tr></thead>
+            <tbody>
+              <% profile.hamlets.forEach((hamlet) => { %>
+                <tr><td><%= hamlet.name %></td><td class="text-end"><%= hamlet.households.toLocaleString('id-ID') %></td><td class="text-end"><%= hamlet.residents.toLocaleString('id-ID') %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card service-card mb-4"><div class="card-body p-4">
+        <h2 class="h4 fw-bold">Kelompok umur</h2>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Di bawah 18 tahun</span><strong><%= profile.stats.under18.toLocaleString('id-ID') %></strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>18–59 tahun</span><strong><%= profile.stats.age18To59.toLocaleString('id-ID') %></strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>60 tahun ke atas</span><strong><%= profile.stats.age60Plus.toLocaleString('id-ID') %></strong></li>
+        </ul>
+      </div></div>
+      <div class="card service-card mb-4"><div class="card-body p-4">
+        <h2 class="h4 fw-bold">Partisipasi sekolah</h2>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Masih sekolah</span><strong><%= profile.stats.schoolParticipation.currentlyInSchool.toLocaleString('id-ID') %></strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Tidak/belum pernah sekolah</span><strong><%= profile.stats.schoolParticipation.notYetOrNever.toLocaleString('id-ID') %></strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Tidak bersekolah lagi</span><strong><%= profile.stats.schoolParticipation.noLongerInSchool.toLocaleString('id-ID') %></strong></li>
+        </ul>
+      </div></div>
+      <div class="card service-card"><div class="card-body p-4">
+        <h2 class="h4 fw-bold">Kontak dan jam layanan</h2>
+        <p class="mb-1"><strong>Alamat wilayah:</strong> <%= profile.address %></p>
+        <p class="mb-1"><strong>Telepon resmi:</strong> <%= profile.officialPhone %></p>
+        <p class="mb-1"><strong>Email resmi:</strong> <%= profile.officialEmail %></p>
+        <p class="mb-0"><strong>Jam operasional:</strong> <%= profile.operatingHours %></p>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="alert alert-warning mt-4">
+    <strong>Catatan validasi data:</strong>
+    <ul class="mb-0 mt-2">
+      <% profile.dataQualityNotes.forEach((note) => { %><li><%= note %></li><% }) %>
+    </ul>
+  </div>
+</section>
+<%- include('../partials/footer') %>
