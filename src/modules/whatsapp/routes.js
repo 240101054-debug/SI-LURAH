@@ -92,6 +92,52 @@ async function handleIncomingMessage(message) {
   return { action: 'menu', ai: aiAnswer, sent };
 }
 
+
+router.get('/bot-whatsapp', (req, res) => {
+  res.render('pages/whatsapp-simulator', {
+    title: 'Bot WhatsApp',
+    menuItems: menuItems.map((item) => ({ id: item.id, title: item.title, path: item.path })),
+  });
+});
+
+router.post('/api/bot-whatsapp/simulator', async (req, res, next) => {
+  try {
+    const input = String(req.body?.message || '').trim().slice(0, 1000);
+    if (!input) {
+      return res.status(400).json({ ok: false, reply: 'Pesan tidak boleh kosong.' });
+    }
+
+    const registrationMatch = input.toUpperCase().match(/SKL-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+    if (registrationMatch) {
+      const phone = String(req.body?.phone || '').replace(/\D/g, '');
+      const result = phone ? await store.findStatus(registrationMatch[0], phone) : null;
+      return res.json({
+        ok: true,
+        intent: 'cek_status_kode',
+        reply: result
+          ? `Status permohonan ${result.registrationCode}\nJenis layanan: ${result.serviceName}\nStatus: ${result.statusLabel}\nDokumen persyaratan: ${result.documentCount} file`
+          : 'Untuk mengecek kode SKL melalui bot, nomor WhatsApp pengirim harus sama dengan nomor saat pengajuan. Di simulator, gunakan halaman Cek Status untuk memasukkan kode dan nomor WhatsApp.',
+        path: '/cek-status',
+        title: 'Cek Status Permohonan',
+      });
+    }
+
+    const aiAnswer = await answerQuestion(input);
+    return res.json({
+      ok: true,
+      intent: aiAnswer.intent,
+      reply: aiAnswer.text,
+      path: aiAnswer.path,
+      title: aiAnswer.title,
+      menu: aiAnswer.intent === 'menu' || aiAnswer.intent === 'unknown'
+        ? menuItems.map((item) => ({ id: item.id, title: item.title, path: item.path }))
+        : [],
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get('/webhooks/whatsapp', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];

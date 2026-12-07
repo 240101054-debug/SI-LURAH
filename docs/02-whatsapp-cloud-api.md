@@ -134,3 +134,15 @@ Respons berisi payload menu/CTA yang akan dikirim ke Meta pada mode production, 
 - Kegagalan notifikasi dicatat di `notification_logs` dan tidak menggagalkan pengajuan warga.
 - Tautan PDF selalu bertoken dan berjangka pendek, bukan URL file permanen.
 - Akun Meta, WABA, nomor, domain, dan token harus dapat diserahterimakan kepada perangkat kalurahan setelah KKN.
+
+## Simulator bot di browser
+
+Sebelum nomor WhatsApp resmi aktif, alur bot dapat dicoba melalui:
+
+```text
+http://localhost:3000/bot-whatsapp
+```
+
+Simulator memakai layanan jawaban AI dan menu yang sama dengan webhook WhatsApp. Warga/petugas dapat menekan enam menu, memakai tombol contoh, atau mengetik kebutuhan seperti “saya mau membuat surat domisili” dan “syarat SKTM apa saja”. Tombol pada jawaban bot mengarah ke halaman layanan yang sesuai.
+
+Simulator bukan pengganti nomor WhatsApp asli. Pengiriman dan penerimaan pesan melalui aplikasi WhatsApp tetap memerlukan Meta WhatsApp Business Platform/WABA, nomor resmi, token, webhook HTTPS, dan template yang disetujui.

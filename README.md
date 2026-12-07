@@ -2,7 +2,7 @@
 
 Sistem Informasi dan Layanan Digital Kelurahan.
 
-Tahap saat ini: **profil/data Kanigoro + website publik + MySQL + upload dokumen + PDF draft + data penduduk privat + WhatsApp Cloud API + dashboard admin/Carik + pengaduan publik + QR verifikasi + template surat per layanan + penomoran surat final + persiapan TTE PSrE + deployment production + panduan serah terima + sistem terpadu AI/QR/Excel + CRUD tanda tangan QR**.
+Tahap saat ini: **profil/data Kanigoro + website publik + MySQL + upload dokumen + PDF draft + data penduduk privat + WhatsApp Cloud API + dashboard admin/Carik + pengaduan publik + QR verifikasi + template surat per layanan + penomoran surat final + persiapan TTE PSrE + deployment production + panduan serah terima + sistem terpadu AI/QR/Excel + CRUD tanda tangan QR + simulator bot WhatsApp**.
 
 Yang sudah terhubung:
 
@@ -15,6 +15,7 @@ Yang sudah terhubung:
 - Profil Kalurahan Kanigoro, 10 dusun, dan statistik agregat rumah tangga tampil di beranda serta halaman informasi.
 - Workbook rumah tangga/anggota dapat diimpor ke tabel privat; nama, NIK, nomor KK, dan tanggal lahir terenkripsi dan tidak ditampilkan publik.
 - CRUD tanda tangan QR/gambar per pejabat, pilihan tanda tangan oleh admin, dan QR di blok penandatangan PDF.
+- Simulator bot WhatsApp di `/bot-whatsapp` untuk mencoba menu dan bahasa alami sebelum nomor Meta/WABA aktif.
 - Asisten AI WhatsApp bahasa alami, QR persetujuan pejabat, dashboard impor/cari/perbarui Excel anti-duplikasi, dan isi otomatis formulir dari data kalurahan.
 - Panduan serah terima kalurahan: SOP permohonan/pengaduan/penomoran/TTE, keamanan data, backup, insiden, pelatihan, inventaris aset, dan berita acara.
 - Deployment production: Docker aplikasi/MySQL/Caddy, HTTPS otomatis, subdomain resmi, pemeriksaan konfigurasi, backup/restore, dan update.

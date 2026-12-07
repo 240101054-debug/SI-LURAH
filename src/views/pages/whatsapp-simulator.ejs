@@ -1,0 +1,139 @@
+<%- include('../partials/header') %>
+<style>
+  .wa-shell { max-width: 920px; margin: 0 auto; overflow: hidden; border-radius: 22px; box-shadow: 0 18px 50px rgba(8,44,73,.18); border: 1px solid #d7e3dc; background: #ece5dd; }
+  .wa-top { background: #075e54; color: #fff; padding: 16px 20px; display:flex; gap:14px; align-items:center; }
+  .wa-avatar { width:48px; height:48px; border-radius:50%; background:#25d366; display:grid; place-items:center; font-weight:800; color:#063b32; }
+  .wa-chat { min-height: 480px; max-height: 620px; overflow-y:auto; padding: 22px; background-image: radial-gradient(rgba(7,94,84,.08) 1px, transparent 1px); background-size: 18px 18px; }
+  .wa-row { display:flex; margin-bottom:12px; }
+  .wa-row.user { justify-content:flex-end; }
+  .wa-bubble { max-width:min(78%, 620px); padding:11px 14px; border-radius:14px; white-space:pre-line; line-height:1.5; box-shadow:0 1px 2px rgba(0,0,0,.14); }
+  .wa-row.bot .wa-bubble { background:#fff; border-top-left-radius:4px; }
+  .wa-row.user .wa-bubble { background:#dcf8c6; border-top-right-radius:4px; }
+  .wa-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .wa-actions a, .wa-actions button { border:0; border-radius:999px; padding:7px 12px; background:#e7f6ee; color:#075e54; font-weight:700; text-decoration:none; }
+  .wa-compose { background:#f0f0f0; padding:14px; }
+  .wa-quick { display:flex; gap:8px; overflow-x:auto; padding:0 0 12px; }
+  .wa-quick button { white-space:nowrap; border:1px solid #b9d8c5; background:#fff; color:#075e54; border-radius:999px; padding:7px 12px; font-weight:600; }
+</style>
+
+<section class="container py-5">
+  <div class="text-center mb-4">
+    <span class="badge text-bg-success mb-2">Simulator Bot WhatsApp</span>
+    <h1 class="fw-bold">Bot WA SIKELURAH</h1>
+    <p class="lead text-secondary">Coba alur chatbot seperti warga menghubungi WhatsApp kalurahan. Simulator ini memakai otak bot yang sama dengan webhook WhatsApp Cloud API.</p>
+  </div>
+
+  <div class="wa-shell">
+    <div class="wa-top">
+      <div class="wa-avatar">SK</div>
+      <div>
+        <div class="fw-bold fs-5">SIKELURAH Kanigoro</div>
+        <div class="small opacity-75">Asisten Digital Pelayanan Kalurahan · online</div>
+      </div>
+    </div>
+
+    <div id="waChat" class="wa-chat" aria-live="polite"></div>
+
+    <div class="wa-compose">
+      <div class="wa-quick">
+        <button type="button" data-message="MENU">MENU</button>
+        <button type="button" data-message="Saya mau membuat surat domisili">Surat domisili</button>
+        <button type="button" data-message="Syarat SKTM apa saja?">Syarat SKTM</button>
+        <button type="button" data-message="Saya mau membuat KTP">KTP</button>
+        <button type="button" data-message="Saya ingin lapor jalan rusak">Pengaduan</button>
+        <button type="button" data-message="Cek status permohonan">Cek status</button>
+      </div>
+      <form id="waForm" class="d-flex gap-2">
+        <input id="waInput" class="form-control form-control-lg rounded-pill" autocomplete="off"
+               placeholder="Ketik pesan, misalnya: saya mau surat keterangan usaha">
+        <button class="btn btn-success btn-lg rounded-pill px-4" type="submit">Kirim</button>
+      </form>
+      <div class="form-text mt-2">Untuk cek status memakai kode SKL, gunakan nomor WhatsApp yang sama dengan saat pengajuan. Jangan kirim NIK atau nomor KK ke bot.</div>
+    </div>
+  </div>
+
+  <div class="alert alert-info mt-4">
+    Simulator ini untuk pengujian di laptop. Agar bot bisa dihubungi melalui nomor WhatsApp asli, SIKELURAH harus online dengan domain HTTPS dan dihubungkan ke Meta WhatsApp Business Platform/WABA kalurahan.
+  </div>
+</section>
+
+<script>
+(function () {
+  var chat = document.getElementById('waChat');
+  var form = document.getElementById('waForm');
+  var input = document.getElementById('waInput');
+
+  function addBubble(text, who, data) {
+    var row = document.createElement('div');
+    row.className = 'wa-row ' + who;
+    var bubble = document.createElement('div');
+    bubble.className = 'wa-bubble';
+    bubble.textContent = text;
+
+    if (data && data.path) {
+      var actions = document.createElement('div');
+      actions.className = 'wa-actions';
+      var link = document.createElement('a');
+      link.href = data.path;
+      link.textContent = 'Buka ' + (data.title || 'Layanan');
+      actions.appendChild(link);
+      bubble.appendChild(actions);
+    }
+
+    if (data && data.menu && data.menu.length) {
+      var menu = document.createElement('div');
+      menu.className = 'wa-actions';
+      data.menu.forEach(function (item, index) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = (index + 1) + '. ' + item.title;
+        button.addEventListener('click', function () { send(String(index + 1)); });
+        menu.appendChild(button);
+      });
+      bubble.appendChild(menu);
+    }
+
+    row.appendChild(bubble);
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+    return bubble;
+  }
+
+  async function send(message) {
+    var text = String(message || '').trim();
+    if (!text) return;
+    addBubble(text, 'user');
+    input.value = '';
+    var loading = addBubble('Bot sedang mengetik…', 'bot');
+    try {
+      var response = await fetch('/api/bot-whatsapp/simulator', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      var data = await response.json();
+      loading.parentElement.remove();
+      addBubble(data.reply || 'Maaf, bot belum dapat menjawab.', 'bot', data);
+    } catch (error) {
+      loading.parentElement.remove();
+      addBubble('Koneksi ke bot gagal. Pastikan server SIKELURAH masih berjalan.', 'bot');
+    }
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    send(input.value);
+  });
+
+  document.querySelectorAll('[data-message]').forEach(function (button) {
+    button.addEventListener('click', function () { send(button.dataset.message); });
+  });
+
+  addBubble(
+    "Assalamu'alaikum, Selamat Datang di SIKELURAH 👋\nAsisten Digital Pelayanan Kalurahan Kanigoro.\n\nSilakan pilih menu atau ketik kebutuhan Bapak/Ibu, misalnya “saya mau membuat surat domisili”.",
+    'bot',
+    { menu: <%- JSON.stringify(menuItems) %> }
+  );
+})();
+</script>
+<%- include('../partials/footer') %>
